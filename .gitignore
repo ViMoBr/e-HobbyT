@@ -1,0 +1,8 @@
+/build/
+*.stl
+*.csg
+*.gcode
+*.3mf
+*~
+*.swp
+__pycache__/
