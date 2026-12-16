@@ -55,6 +55,28 @@ assert gmin >= cl-0.01, (gmin,cl)
 assert gmax <= cl+0.02, (gmax,cl)
 print(f'Cycloid: {N-1}:1, min gap {gmin:.3f} mm, max nearest gap {gmax:.3f} mm (73 positions)')
 
+# Verify the other half of the conventional mechanism: the slow carrier rotates
+# concentrically with the disk orientation, but its pins do not orbit eccentrically.
+# For each orientation, each fixed-carrier roller fits its matching orbiting hole.
+ro=scalar('output_r')
+oro=scalar('output_roller_od')/2
+oc=scalar('output_clear')
+hole=oro+e+oc
+pin_gaps=[]
+for i in range(73):
+    a=2*m.pi*i/72
+    b=-a/(N-1)
+    for j in range(int(scalar('output_n'))):
+        t=b+2*m.pi*j/scalar('output_n')
+        px,py=ro*m.cos(t),ro*m.sin(t)
+        hx,hy=px+e*m.cos(a),py+e*m.sin(a)
+        pin_gaps.append(hole-oro-m.hypot(px-hx,py-hy))
+assert min(pin_gaps)>=oc-1e-8
+print(f'Output sleeves in orbiting holes: min radial gap {min(pin_gaps):.3f} mm (73 positions)')
+assert scalar('output_plate_r')<scalar('crown_cover_inner')
+assert scalar('support_inner')*m.cos(m.pi/96)>scalar('rotor_r')
+print(f'Cover/flange radial gap {scalar("crown_cover_inner")-scalar("output_plate_r"):.2f} mm; ring outside rotor sweep')
+
 # Ligaments: circular hole envelopes vs actual profile, at each pin center.
 ro=scalar('output_r')
 hole=scalar('output_roller_od')/2+e+scalar('output_clear')
@@ -75,7 +97,8 @@ assert m.hypot(mr+ml/2,mw/2)<Rm
 assert m.atan2(mw/2,mr-ml/2)<m.pi/scalar('mag_n')
 print(f'Rotor: magnet outer corner {m.hypot(mr+ml/2,mw/2):.2f} mm; rim {Rm-m.hypot(mr+ml/2,mw/2):.2f} mm')
 
-# Electromagnetic screening assumptions; measure flux and winding factor before design freeze.
+# Electromagnetic screening assumptions; V1 increases magnet separation by 1 mm.
+# B and kw remain comparison hypotheses, not a prediction for the new air gap.
 p=int(scalar('mag_n'))//2
 r1=(mr-ml/2)*1e-3;r2=(mr+ml/2)*1e-3
 B,kw,turns,series = .45,.85,20,4
@@ -83,6 +106,7 @@ lam=B*(r2*r2-r1*r1)/p*kw*turns*series
 kt=1.5*p*lam*m.sqrt(2)
 Rphase=.0175*series*turns*.045/.35
 speed=750*(N-1)
+print(f'Total magnet-face gap {(scalar("coil_t")+2*scalar("bobbin_flange_t")+2*scalar("airgap")):.2f} mm')
 print(f'Assumed lambda {lam*1000:.3f} mWb-turn; Kt {kt:.4f} Nm/A rms; R20 {Rphase:.3f} ohm')
 for T in (1,1.27,5):
     I=T/((N-1)*.8*kt)

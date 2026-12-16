@@ -4,10 +4,16 @@ module annulus(ro,ri,h) {
     difference() { cylinder(r=ro,h=h); translate([0,0,-0.1]) cylinder(r=ri,h=h+0.2); }
 }
 module polar_array(n,phase=0) { for(i=[0:n-1]) rotate([0,0,phase+360*i/n]) children(); }
-module annular_sector(ro,ri,a,h) {
-    linear_extrude(height=h)
-        polygon(concat([for(i=[0:40]) [ro*cos(-a/2+a*i/40),ro*sin(-a/2+a*i/40)]],
-                       [for(i=[40:-1:0]) [ri*cos(-a/2+a*i/40),ri*sin(-a/2+a*i/40)]]));
+// Four integral ears outside the ring; machine from a single flat plate.
+module mounting_ring(ro,ri,h) {
+    difference() {
+        union() {
+            cylinder(r=ro,h=h);
+            polar_array(mount_n,mount_phase) translate([support_bolt_r,0,0])
+                cylinder(r=mount_boss_r,h=h);
+        }
+        translate([0,0,-0.1]) cylinder(r=ri,h=h+0.2);
+    }
 }
 module magnet_outline(extra=0) {
     translate([mag_r,0]) square([mag_l+2*extra,mag_w+2*extra],center=true);
@@ -50,32 +56,55 @@ module rotor(reverse=false, cage=true) {
 module coil_2d() { difference() { polygon(coil_outline); polygon(coil_window); } }
 module coil_envelope(extra=0) { offset(delta=extra) polygon(coil_outline); }
 module coil() { color("peru") linear_extrude(height=coil_t,center=true) coil_2d(); }
+// Permanent insulating bobbin: bottom flange with hollow former, loose top flange.
+// Both flanges have an outer radial tongue resting on the aluminium ring face.
+// Assemble the two parts before winding; test epoxy joint and deburr edges.
+module bobbin_flange_2d() {
+    difference() {
+        union() {
+            coil_envelope(bobbin_lip);
+            translate([coil_outline[1][0]-0.6,-bobbin_tab_w/2])
+                square([bobbin_tab_end-coil_outline[1][0]+0.6,bobbin_tab_w]);
+        }
+        offset(delta=-bobbin_wall) polygon(coil_window);
+        // Two lead exits through the tongue, outside rotor sweep; finish edges.
+        for(y=[-1.1,1.1]) translate([30.3,y-0.45]) square([bobbin_tab_end-30.3+0.2,0.9]);
+    }
+}
+module bobbin_flange() { linear_extrude(height=bobbin_flange_t) bobbin_flange_2d(); }
+module bobbin_base() {
+    union() {
+        bobbin_flange();
+        translate([0,0,bobbin_flange_t-0.01]) linear_extrude(height=coil_t+0.01)
+            difference() { polygon(coil_window); offset(delta=-bobbin_wall) polygon(coil_window); }
+    }
+}
+module bobbin() {
+    color("ivory") {
+        translate([0,0,-stator_t/2]) bobbin_base();
+        translate([0,0,coil_t/2]) bobbin_flange();
+    }
+    coil();
+}
 module coils() { polar_array(coil_n) coil(); }
-// Segmented heat spreader in aluminium; do not electrically bridge all sectors.
-// A thin electrically insulating, thermally conductive bond fills pocket clearance.
-module support_sector() {
+module bobbins() { polar_array(coil_n) bobbin(); }
+// Single machined aluminium annulus, no metal inside the rotor sweep.
+// 12 scallops receive outer winding ends, with electrically insulating resin.
+// The two bobbin tongues straddle the ring. Four peripheral attachment holes.
+// A single optional slit interrupts circumferential conduction, unless bridged
+// by the housing/fasteners. Compare loss/no-load current before adopting it.
+module support_ring(slit=support_slit) {
     difference() {
-        annular_sector(stator_r,support_inner,360/coil_n-support_gap_deg,coil_t);
-        translate([0,0,-0.1]) linear_extrude(height=coil_t+0.2) coil_envelope(0.2);
-        translate([support_bolt_r,0,-0.1]) cylinder(d=support_bolt_d,h=coil_t+0.2);
+        mounting_ring(stator_r,support_inner,coil_t);
+        polar_array(coil_n) translate([0,0,-0.1])
+            linear_extrude(height=coil_t+0.2) coil_envelope(support_pocket_clear);
+        polar_array(mount_n,mount_phase) translate([support_bolt_r,0,-0.1])
+            cylinder(d=support_bolt_d,h=coil_t+0.2);
+        if(slit) rotate([0,0,180/coil_n]) translate([support_inner-1,-support_slit_w/2,-0.1])
+            cube([stator_r-support_inner+2,support_slit_w,coil_t+0.2]);
     }
 }
-module support() { color("silver") polar_array(coil_n) translate([0,0,-coil_t/2]) support_sector(); }
-// Simple two-piece winding tool: reusable lower flange with mandrel, loose upper flange.
-// Geometry allows manual winding; wire lead routing, release and screw clamping to test.
-module winding_flange() {
-    difference() {
-        linear_extrude(height=2) offset(delta=2) polygon(coil_outline);
-        translate([22,0,-0.1]) cylinder(d=2.7,h=2.2);
-        translate([30.5,0,-0.1]) cube([4,1.5,2.2],center=false);
-    }
-}
-module winding_base() {
-    difference() {
-        union() { winding_flange(); translate([0,0,2]) linear_extrude(height=coil_t) offset(delta=-0.15) polygon(coil_window); }
-        translate([22,0,-0.1]) cylinder(d=2.7,h=coil_t+2.2);
-    }
-}
+module support() { color("silver") translate([0,0,-coil_t/2]) support_ring(); }
 // OPTIONAL ventilation study only: separate back-face impeller envelope, no mounting
 // nor overspeed validation. 7 swept channels, same phase as the central ports.
 // Not a printable rotating part for service. Test at low speed behind guard only.

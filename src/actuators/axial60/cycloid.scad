@@ -14,45 +14,67 @@ module cycloid_disk() {
             cylinder(r=output_roller_od/2+ecc+output_clear,h=cycloid_t+0.2);
     }
 }
-// Crown fixed annular SUPPORT PLATE underneath the disk, with axle holes.
-// This is not a continuous wall in the disk's swept plane. Axial pin locking,
-// bearing pads, cover and plate bending checks are still to be designed.
-module crown() {
+// Conventional ring-pin carrier: two FIXED plates, one on each end of the pins.
+// Pins engage peripheral lobes, optionally through sleeves/miniature bearings.
+// Both plates have four common housing attachment points. The end plate's
+// aperture clears the moving output flange. Fits and pin end locking are open.
+module crown(cover=false) {
     difference() {
-        annulus(crown_r,22,crown_t);
-        polar_array(roller_n) translate([roller_pitch_r,0,-0.1]) cylinder(d=roller_id+0.1,h=crown_t+0.2);
-        polar_array(6) translate([support_bolt_r,0,-0.1]) cylinder(d=3.4,h=crown_t+0.2);
+        mounting_ring(crown_r,cover?crown_cover_inner:22,crown_t);
+        polar_array(roller_n) translate([roller_pitch_r,0,-0.1])
+            cylinder(d=fixed_pin_d+0.1,h=crown_t+0.2);
+        polar_array(mount_n,mount_phase) translate([support_bolt_r,0,-0.1])
+            cylinder(d=support_bolt_d,h=crown_t+0.2);
     }
 }
-module roller_set() {
-    color("silver") polar_array(roller_n) translate([roller_pitch_r,0,0.5]) annulus(roller_od/2,roller_id/2,roller_t);
-    color("gray") polar_array(roller_n) translate([roller_pitch_r,0,-crown_t-0.3]) cylinder(d=roller_id,h=crown_t+roller_t+0.8);
+module ring_pins(extend=0) {
+    // Fixed to chassis: base starts below cycloid, cover at cycloid_t+axial_clear.
+    color("gray") polar_array(roller_n) translate([roller_pitch_r,0,-crown_t-axial_clear])
+        cylinder(d=fixed_pin_d,h=2*crown_t+cycloid_t+2*axial_clear+extend);
+    if(ring_rollers) color("silver") polar_array(roller_n)
+        translate([roller_pitch_r,0,(cycloid_t-roller_t)/2])
+            annulus(roller_od/2,roller_id/2,roller_t);
+    else color("gray") polar_array(roller_n)
+        translate([roller_pitch_r,0,-axial_clear])
+            annulus(roller_od/2,roller_id/2,cycloid_t+2*axial_clear);
 }
-// Approximate output plate, bolt circle on pin centers.
+// Conventional slow carrier: pins fixed to plate, sleeves in oversized disk holes.
+// Pin diameter and sleeve outer diameter are independent parameters.
 module output_plate() {
     difference() {
-        cylinder(r=24,h=output_plate_t);
+        cylinder(r=output_plate_r,h=output_plate_t);
         translate([0,0,-0.1]) cylinder(d=shaft_d+2,h=output_plate_t+0.2);
-        polar_array(output_n) translate([output_r,0,-0.1]) cylinder(d=output_pin_d,h=output_plate_t+0.2);
+        polar_array(output_n) translate([output_r,0,-0.1])
+            cylinder(d=output_pin_d,h=output_plate_t+0.2);
     }
 }
-module output_rollers() { color("silver") polar_array(output_n) translate([output_r,0,0]) annulus(output_roller_od/2,output_pin_d/2,roller_t); }
-// Input angle a in degrees. Output turns in opposite direction, -a/(N-1).
-// Ring roller #0 on +X. Second side uses a+180 (eccentric orbit opposed).
-// Output plate clocking must be adjusted at final common-yoke integration.
-module gearbox(a=0) {
-    color("lightgray",0.6) translate([0,0,-crown_t-0.3]) crown();
-    roller_set();
+module output_rollers() { color("gold") polar_array(output_n)
+    translate([output_r,0,(cycloid_t-roller_t)/2])
+        annulus(output_roller_od/2,output_pin_d/2,roller_t); }
+module output_carrier(show_plate=true) {
+    // One rigid, concentric carrier: pins and plate turn together.
+    color("darkgoldenrod") polar_array(output_n) translate([output_r,0,(cycloid_t-roller_t)/2])
+        cylinder(d=output_pin_d,h=cycloid_t+axial_clear+output_plate_t-(cycloid_t-roller_t)/2);
+    output_rollers();
+    if(show_plate) color("darkorange") translate([0,0,cycloid_t+axial_clear]) output_plate();
+}
+module eccentric(a=0) {
+    color("silver") annulus(ecc_bearing_od/2,ecc_bearing_id/2,ecc_bearing_t);
+    // Journal envelope: fast shaft passes at world origin, not eccentric center.
+    color("dimgray") difference() { cylinder(d=ecc_bearing_id,h=ecc_bearing_t);
+        translate([-ecc*cos(a),-ecc*sin(a),-0.1]) cylinder(d=shaft_d,h=ecc_bearing_t+0.2); }
+}
+// Input angle a in degrees. Output rotation = -a/(N-1).
+// sep adds visual separation only. At sep=0 the orange rollers lie inside the
+// oversized holes of the blue orbiting disk, with gray ring pins on the outside.
+module gearbox(a=0,sep=0,cover=true,show_plate=true) {
+    color("dimgray") translate([0,0,-gear_gap]) cylinder(d=shaft_d,h=gear_gap+ecc_bearing_t);
+    color("lightgray") translate([0,0,-crown_t-axial_clear-sep]) crown();
+    translate([0,0,-sep]) ring_pins();
     translate([ecc*cos(a),ecc*sin(a),0]) {
         rotate([0,0,-a/lobes]) color("steelblue") cycloid_disk();
-        color("silver") annulus(ecc_bearing_od/2,ecc_bearing_id/2,ecc_bearing_t);
-        // Eccentric journal and shaft contact mockup, not a validated torque connection.
-        color("dimgray") difference() { cylinder(d=ecc_bearing_id,h=ecc_bearing_t);
-            translate([-ecc*cos(a),-ecc*sin(a),-0.1]) cylinder(d=shaft_d,h=ecc_bearing_t+0.2); }
+        eccentric(a);
     }
-    rotate([0,0,-a/lobes]) {
-        translate([0,0,0.5]) output_rollers();
-        color("gray") polar_array(output_n) translate([output_r,0,0.5]) cylinder(d=output_pin_d,h=cycloid_t+output_plate_t+0.5);
-        color("gray") translate([0,0,cycloid_t+1]) output_plate();
-    }
+    if(cover) color("lightgray",0.8) translate([0,0,cycloid_t+axial_clear+sep]) crown(true);
+    translate([0,0,2*sep]) rotate([0,0,-a/lobes]) output_carrier(show_plate);
 }

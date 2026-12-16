@@ -2,16 +2,19 @@ ensemble;piece;quantite;dimension nominale;statut
 moteur;culasse acier doux;2;Ø60 x 3;flans pleins puis variante ventilée à qualifier
 moteur;aimant NdFeB aimantation axiale;28;12 x 6 x 4;grade et tenue thermique à définir
 moteur;bobine;12;20 spires section Cu 0.35 mm2;essai bobinage
-moteur;secteur support aluminium;12;r29 à 36 épaisseur 5;usiner après test gabarit
-moteur;gabarit bobinage;1;base et flasque;impression essai statique
+moteur;couronne support aluminium;1;r30.2 à 36 épaisseur 5 quatre oreilles;usiner après test carcasse
+moteur;carcasse isolante base;12;paroi et flasque 0.5;permanente matériau thermique à qualifier
+moteur;carcasse isolante flasque haut;12;épaisseur 0.5;permanente collée avant bobinage
 moteur;axe rapide;1;Ø8;enveloppe seulement
 moteur;retenue mécanique aimants;2;à définir;non qualifiée
 moteur;paliers de rotor;2;à définir;non modélisés
 transmission;disque cycloïdal;2;10 lobes épaisseur 6;maquette géométrique
-transmission;couronne fixe;2;Ø72 épaisseur 3.5;support des axes à qualifier
-transmission;roulement rouleau périphérique;22;Ø6 x Ø3 x 5;enveloppe rechercher référence réelle
+transmission;couronne fixe inférieure;2;Ø72 épaisseur 3.5 quatre oreilles;support des axes à qualifier
+transmission;couronne fixe supérieure;2;alésage Ø49.4 Ø72 épaisseur 3.5;support des axes à qualifier
+transmission;entretoise pilier périphérique;22;Ø6 x Ø3 x 6.6;fixe serrée entre deux plaques
+transmission;roulement rouleau périphérique (alternative);22;Ø6 x Ø3 x 5;enveloppe rechercher référence réelle
 transmission;roulement rouleau sortie;10;Ø6 x Ø3 x 5;enveloppe rechercher référence réelle
-transmission;axe rouleau périphérique;22;Ø3;à dimensionner
+transmission;pilier fixe périphérique;22;Ø3 avec entretoise fixe ou rouleau;à dimensionner
 transmission;axe rouleau sortie;10;Ø3;à dimensionner
 transmission;roulement excentrique candidat;2;6901 12 x 24 x 6;référence et charge à vérifier
 transmission;bague excentrique;2;e=0.7;géométrie de principe
