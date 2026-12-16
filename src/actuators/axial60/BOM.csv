@@ -1,0 +1,22 @@
+ensemble;piece;quantite;dimension nominale;statut
+moteur;culasse acier doux;2;Ø60 x 3;flans pleins puis variante ventilée à qualifier
+moteur;aimant NdFeB aimantation axiale;28;12 x 6 x 4;grade et tenue thermique à définir
+moteur;bobine;12;20 spires section Cu 0.35 mm2;essai bobinage
+moteur;secteur support aluminium;12;r29 à 36 épaisseur 5;usiner après test gabarit
+moteur;gabarit bobinage;1;base et flasque;impression essai statique
+moteur;axe rapide;1;Ø8;enveloppe seulement
+moteur;retenue mécanique aimants;2;à définir;non qualifiée
+moteur;paliers de rotor;2;à définir;non modélisés
+transmission;disque cycloïdal;2;10 lobes épaisseur 6;maquette géométrique
+transmission;couronne fixe;2;Ø72 épaisseur 3.5;support des axes à qualifier
+transmission;roulement rouleau périphérique;22;Ø6 x Ø3 x 5;enveloppe rechercher référence réelle
+transmission;roulement rouleau sortie;10;Ø6 x Ø3 x 5;enveloppe rechercher référence réelle
+transmission;axe rouleau périphérique;22;Ø3;à dimensionner
+transmission;axe rouleau sortie;10;Ø3;à dimensionner
+transmission;roulement excentrique candidat;2;6901 12 x 24 x 6;référence et charge à vérifier
+transmission;bague excentrique;2;e=0.7;géométrie de principe
+transmission;plateau lent;2;Ø48 x 4;liaison commune et paliers ouverts
+transmission;contrepoids local;2;dimension après pesée;non modélisé
+ensemble;carter protecteur;1;à dimensionner;obligatoire pour rotation
+ensemble;sonde thermique bobinage;1;à choisir;obligatoire pour essais charge
+ensemble;encodeur moteur et sortie;2;à choisir;réserves à définir
