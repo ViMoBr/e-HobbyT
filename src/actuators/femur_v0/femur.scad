@@ -28,17 +28,17 @@ reverse_ext_loop = true;
 reverse_flex_loop = false;
 
 /* [Poulies basses — positions à angle neutre] */
-lower_ext_pos = [-45,120,0];
-lower_flex_pos = [45,120,0];
-lower_ext_rot = [0,0,0];
-lower_flex_rot = [0,0,0];
+lower_ext_pos = [-48,120,5];
+lower_flex_pos = [48,120,5];
+lower_ext_rot = [0,20,0];
+lower_flex_rot = [0,-20,0];
 
 /* [Renvois supérieurs] */
-upper_ext_pos = [-45,305,5];
-upper_flex_pos = [45,305,5];
+upper_ext_pos = [-45,305,18];
+upper_flex_pos = [45,305,18];
 // Rotation autour de Y = azimut du plan de la gorge ; 90° = plan YZ.
-upper_ext_rot = [0,0,0];
-upper_flex_rot = [0,0,0];
+upper_ext_rot = [0,-5,0];
+upper_flex_rot = [0,5,0];
 tension_ext = 0; // [-7:0.5:7]
 tension_flex = 0; // [-7:0.5:7]
 tension_common = 0; // [-7:0.5:7]
