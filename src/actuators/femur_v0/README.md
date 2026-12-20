@@ -17,6 +17,13 @@ et accessibles également dans le Customizer d'OpenSCAD. Ne pas exporter
 l'assemblage entier en STL. Les pièces originales gardent leurs propres
 fichiers d'impression.
 
+Pour modifier plusieurs paramètres sans déclencher le calcul à chaque
+changement, désactiver « Automatic Reload and Preview » dans le menu
+Design, ainsi que « Automatic Preview » dans le Customizer. F5 déclenche
+alors manuellement l'aperçu. Masquer éventuellement le tambour
+(`show_drum=false`) et les autres solides encombrants pour observer les
+câbles ; F6 n'est pas nécessaire pour l'étude d'implantation.
+
 Repère : origine au centre du genou ; X positif vers l'arrière, Y positif
 vers le haut, Z transversal (axe nominal du genou et du tambour).
 Positions en mm et rotations OpenSCAD en degrés [X,Y,Z].
@@ -27,6 +34,7 @@ Positions en mm et rotations OpenSCAD en degrés [X,Y,Z].
 | animate | Avec Vue > Animer, fait varier l'angle de 0 à 120° |
 | drum_center, drum_rot | Position et orientation du triple tambour |
 | drum_spin_neutral | Indexation du tambour à l'angle neutre |
+| reverse_ext_loop, reverse_flex_loop | Inversent indépendamment l'ordre des deux poulies du palan E ou F |
 | lower_ext_pos, lower_flex_pos | Positions neutres des deux poulies mobiles |
 | lower_ext_rot, lower_flex_rot | Orientations des deux poulies mobiles |
 | upper_ext_pos, upper_flex_pos | Positions des renvois hauts |
@@ -45,22 +53,40 @@ Les chapes sont orientées avec leurs poulies. La vis de tension est
 seulement un volume représentatif, pas encore une liaison mécanique définie.
 
 Exemple de commande pour explorer une disposition transversale (pas une
-implantation optimisée) :
+implantation optimisée ; topologie initiale) :
 
-    openscad -D 'upper_ext_rot=[0,90,0]' -D 'upper_flex_rot=[0,-90,0]' \
+    openscad -D 'reverse_ext_loop=false' -D 'upper_ext_rot=[0,90,0]' -D 'upper_flex_rot=[0,-90,0]' \
       -D 'upper_ext_pos=[-42,305,2]' -D 'tension_ext=3' \
       src/actuators/femur_v0/femur.scad
 
 ## Câblage et cinématique
 
-Un seul câble continu suit le circuit fermé :
+Un seul câble continu suit un circuit fermé. La nouvelle configuration
+par défaut (`reverse_ext_loop=true`, `reverse_flex_loop=false`) est celle
+proposée pour avoir les brins des deux poulies basses en regard du
+tambour Ø70 et ceux des deux tensionneurs hauts en regard du Ø50.
 
-    basse E -> haute E -> Ø70 -> basse F -> haute F -> Ø50 -> basse E
+En parcourant le câble de Ø70 vers le palan E (sens de lecture
+opposé à l'ordre des noeuds affiché dans la console) :
 
-E = extension, F = flexion. Les deux couleurs (vert et orange) distinguent
-les portions antagonistes du même câble. Violet pour les enroulements
-et leurs sorties vers les palans opposés. Le câble court en U (bleu clair)
-relie les chapes basses à la poulie du tibia ; il est distinct du câble continu.
+| reverse_ext_loop | reverse_flex_loop | Parcours fermé |
+|---|---|---|
+| false | false | Ø70 → haute E → basse E → Ø50 → haute F → basse F → Ø70 |
+| true | false | Ø70 → basse E → haute E → Ø50 → haute F → basse F → Ø70 |
+| false | true | Ø70 → haute E → basse E → Ø50 → basse F → haute F → Ø70 |
+| true | true | Ø70 → basse E → haute E → Ø50 → basse F → haute F → Ø70 |
+
+Le sens de parcours circonférentiel est toujours commun aux deux
+tambours (`drum_route_dir`), quelle que soit la topologie. La différence
+des rayons 35 et 25 mm ne change pas, donc le rapport idéal reste 9:1.
+Le sens de parcours de chaque paire de poulies est adapté à sa
+permutation. Les indices des réglages des contacts restent physiques
+et fixes : basse E, haute E, Ø70, basse F, haute F, Ø50.
+
+E = extension, F = flexion. Vert pour l'intégralité des brins et arcs
+du palan E, orange pour F, violet pour les enroulements sur tambours.
+Le câble court en U (bleu clair) relie les chapes basses à la poulie
+du tibia ; il est distinct du câble continu.
 
 Le tambour est indexé à l'angle neutre (60° par défaut) ; la rotation idéale
 est de 9° de tambour par degré du genou, compte tenu des rayons 35, 25
@@ -69,11 +95,15 @@ de 45 mm par radian de flexion ; leurs positions sont prescrites,
 sans simulation d'équilibre des efforts. Les enroulements suivent les
 hélices réelles de pas 2,5 mm, avec deux tours nominaux complétés par la
 fraction de tour imposée par les points d'entrée et de sortie.
+Le choix du nombre de tours au neutre est conservé pendant le mouvement :
+un écart de tangentes qui franchit 180° ne doit pas faire apparaître
+ou disparaître artificiellement un tour. Avec des tangentes opposées,
+deux tours nominaux peuvent correspondre à environ 1,5 tour effectif.
 Le tambour Ø100 d'entraînement est visible mais pas encore son moteur.
 
 ## Diagnostics
 
-La console donne, pour l'angle choisi :
+La console donne, pour l'angle choisi, la topologie et l'ordre physique du parcours, puis :
 
 - la longueur géométrique du circuit et son écart à la valeur neutre ;
 - la longueur géométrique du câble court U ;
@@ -89,25 +119,45 @@ au plan de la gorge ; l'objectif géométrique est de les réduire.
 Les points de contact sont déterminés par tangences projetées itératives ;
 ce calcul n'est pas une résolution exacte de la statique d'un câble 3D.
 
-### Valeurs de départ
+### Comparaison des quatre topologies
 
-Prévisualisation CSG contrôlée avec OpenSCAD 2021.01, sans avertissement
-du logiciel, pour cinq angles. Les alertes géométriques propres au
-modèle ne sont pas des avertissements d'OpenSCAD.
+OpenSCAD 2021.01, positions initiales inchangées (Z des renvois hauts
+= 5 mm). Les quatre configurations ont été évaluées de 0 à 120° par
+pas de 5° (100 évaluations, dont 20 assemblages CSG complets), sans
+avertissement du logiciel. Les alertes géométriques propres au modèle
+ne sont pas des avertissements d'OpenSCAD.
 
-| Genou | Longueur boucle (mm) | Écart au neutre (mm) | Enroulements dans les gorges |
-|---:|---:|---:|---|
-| 0° | 1787,65 | +5,30 | Non : Ø70 |
-| 30° | 1784,26 | +1,91 | Oui |
-| 60° | 1782,35 | 0 | Oui |
-| 90° | 1781,42 | -0,94 | Oui |
-| 120° | 1781,31 | -1,04 | Non : Ø70 et Ø50 |
+| Inversion E | Inversion F | Variation crête à crête de longueur (mm) | Angle latéral max (°) |
+|---|---|---:|---:|
+| false | false | 6,40 | 11,42 |
+| true | false | 3,18 | 14,30 |
+| false | true | 5,54 | 13,58 |
+| true | true | 12,09 | 14,30 |
 
-L'écart maximal entre ces cinq positions est de 6,34 mm. À 60°, la
-plus forte déviation latérale est 9,25° (sortie Ø50 vers poulie E basse).
-La rotation seule d'un renvoi de 90° ne résout pas nécessairement
-l'alignement : l'exemple ci-dessus présente une déviation de 57,45°
-sur le brin haute E vers Ø70 et une interférence sur l'autre côté.
+La nouvelle topologie divise presque par deux la variation de longueur
+sans changer le rapport. Au neutre, l'angle du brin basse E vers Ø70 passe
+à 0,57° au lieu de 9,25° (ancien brin basse E vers Ø50), mais le renvoi
+haut E doit être réaligné avec le Ø50.
+
+| Genou | Longueur boucle (mm), E inversé seul | Enroulements dans les gorges |
+|---:|---:|---|
+| 0° | 1559,16 | Oui |
+| 30° | 1559,47 | Oui |
+| 60° | 1560,10 | Oui |
+| 90° | 1561,01 | Oui |
+| 120° | 1562,34 | Non : Ø70, dépassement d'environ 0,08 tour |
+
+Une première variante permet de réduire également les angles latéraux :
+avec E inversé seul et les deux renvois hauts décalés vers le Ø50
+(Z = 16 mm au lieu de 5 mm), on obtient une variation de longueur
+de 1,21 mm et un angle maximal de 8,09° sur neuf positions
+(0 à 120° par pas de 15°). Le dépassement mineur de gorge Ø70 à 120°
+subsiste. Cette variante est à explorer ; les positions initiales
+du fichier ne sont pas modifiées.
+
+    openscad -D 'upper_ext_pos=[-45,305,16]' \
+      -D 'upper_flex_pos=[45,305,16]' \
+      src/actuators/femur_v0/femur.scad
 
 Il reste à optimiser les positions/orientations, l'indexation et la
 réserve de gorge, avant de définir les pièces du châssis et les
