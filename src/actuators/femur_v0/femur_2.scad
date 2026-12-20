@@ -458,7 +458,7 @@ module frame(){
             y=[grid_first_y:grid_pitch:rail_start_y+rail_length-5])
             translate([x,y,0])axle_hole(grid_hole_d,2*front_outer_z+4);
         // Les deux axes sont percés, indépendamment du choix drum_mount.
-        for(dy=[0,drum_alt_dy])
+        for(dy=[-drum_alt_dy, 0,drum_alt_dy])
             translate(drum_center+[0,dy,0])rotate(drum_rot)
                 axle_hole(drum_axle_hole_d,4*front_outer_z+8);
         // Passage central hanche-cuisse et deux passages M6 des
@@ -467,6 +467,17 @@ module frame(){
             translate(hip_pass_pos)circle(d=hip_pass_d,$fn=96);
             for(p=[upper_ext_pos,upper_flex_pos])
                 translate([p[0],p[2]])circle(d=tensioner_hole_d,$fn=64);
+        };
+        xz_extrude(tensioner_top_y-eps,plate_top+eps){
+          translate( [0, 50] ) circle(d=tensioner_hole_d,$fn=64);
+          translate( [0, -50] ) circle(d=tensioner_hole_d,$fn=64);
+          translate( [50, 0] ) circle(d=tensioner_hole_d,$fn=64);
+          translate( [-50, 0] ) circle(d=tensioner_hole_d,$fn=64);
+
+          translate( [50/sqrt(2.0), 50/sqrt(2.0)] ) circle(d=tensioner_hole_d,$fn=64);
+          translate( [-50/sqrt(2.0), 50/sqrt(2.0)] ) circle(d=tensioner_hole_d,$fn=64);
+          translate( [50/sqrt(2.0), -50/sqrt(2.0)] ) circle(d=tensioner_hole_d,$fn=64);
+          translate( [-50/sqrt(2.0), -50/sqrt(2.0)] ) circle(d=tensioner_hole_d,$fn=64);
         }
     }
 }
