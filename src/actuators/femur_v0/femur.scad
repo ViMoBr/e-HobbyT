@@ -21,6 +21,12 @@ drum_rot = [0,0,0];
 drum_route_dir = -1; // [-1,1]
 wraps_nominal = 2;
 
+/* [Topologie des palans] */
+// Inversion de l'ordre des deux poulies sur chaque palan, sans changer
+// le sens de parcours des tambours ni le rapport différentiel de 9:1.
+reverse_ext_loop = true;
+reverse_flex_loop = false;
+
 /* [Poulies basses — positions à angle neutre] */
 lower_ext_pos = [-45,120,0];
 lower_flex_pos = [45,120,0];
@@ -52,7 +58,7 @@ tensioner_plate_width = 140;
 tensioner_plate_t = 8;
 
 /* [Câbles — ajustements de contacts] */
-// Ordre : basse E, haute E, Ø70, basse F, haute F, Ø50.
+// Ordre FIXE des indices : basse E, haute E, Ø70, basse F, haute F, Ø50.
 contact_in_delta = [0,0,0,0,0,0];
 contact_out_delta = [0,0,0,0,0,0];
 cord_d_display = 2;
@@ -88,6 +94,13 @@ stage50_mid=stage50_root+groove_turns*hoist_pitch/2;
 stage_lims=[[-27.3,-12.1,51.2],[-12.1,7.6,36.2],[7.6,27.3,26.2]];
 names=["basse E","haute E","Ø70","basse F","haute F","Ø50"];
 stage_for_node=[-1,-1,1,-1,-1,2];
+// Permutation du parcours, sans changer les indices physiques des noeuds.
+// Parcours de référence : 70 -> basse F -> haute F -> 50 -> basse E -> haute E -> 70.
+route_order=concat(reverse_ext_loop?[1,0]:[0,1],[2],
+                   reverse_flex_loop?[4,3]:[3,4],[5]);
+function route_index(i)=search(i,route_order)[0];
+function route_next(i)=route_order[(route_index(i)+1)%6];
+function route_prev(i)=route_order[(route_index(i)+5)%6];
 assert(q>=0 && q<=120);
 assert(abs(drum_route_dir)==1);
 assert(wraps_nominal>=1 && wraps_nominal==floor(wraps_nominal), "Nombre nominal de tours entiers.");
@@ -112,17 +125,17 @@ function spin_at(angle)=drum_spin_neutral+drum_ratio*(angle-neutral_flex);
 
 // Node = [centre, rotation, rayon, direction du parcours, main hélice].
 // main=0 pour poulies ; +1 Ø70 et -1 Ø50 comme triple_drum V0.
-// Le chemin fermé est basse E → haute E → Ø70 → basse F →
-// haute F → Ø50 → basse E. La direction est un parcours de dessin,
+// Les noeuds restent dans l'ordre des indices physiques, même si le
+// parcours change. La direction est un parcours de dessin,
 // pas l'indication de la vitesse instantanée.
 function lower_p(angle,is_ext)=
     (is_ext?lower_ext_pos:lower_flex_pos)+[0,(is_ext?-1:1)*kr*(angle-neutral_flex)*PI/180,0];
 function nodes_at(angle)=[
-    [lower_p(angle,true),lower_ext_rot,pr,-1,0],
-    [upper_ext_pos+[0,tension_ext+tension_common,0],upper_ext_rot,pr,-1,0],
+    [lower_p(angle,true),lower_ext_rot,pr,reverse_ext_loop?1:-1,0],
+    [upper_ext_pos+[0,tension_ext+tension_common,0],upper_ext_rot,pr,reverse_ext_loop?1:-1,0],
     [wpt(drum_center,drum_rot,[0,0,stage70_mid]),drum_rot,35,drum_route_dir,1],
-    [lower_p(angle,false),lower_flex_rot,pr,1,0],
-    [upper_flex_pos+[0,tension_flex+tension_common,0],upper_flex_rot,pr,1,0],
+    [lower_p(angle,false),lower_flex_rot,pr,reverse_flex_loop?-1:1,0],
+    [upper_flex_pos+[0,tension_flex+tension_common,0],upper_flex_rot,pr,reverse_flex_loop?-1:1,0],
     [wpt(drum_center,drum_rot,[0,0,stage50_mid]),drum_rot,25,drum_route_dir,-1]
 ];
 function cp(n,a,z=0)=wpt(n[0],n[1],localpolar(n[2],a,z));
@@ -138,10 +151,10 @@ function solve_edge(a,b,k=10,bi=undef)=
         ao=tangent_angle(a,cp(b,b0),true),
         bn=tangent_angle(b,cp(a,ao),false))
     k<=0?[ao,bn]:solve_edge(a,b,k-1,bn);
-function edges_of(ns)=[for(i=[0:5])solve_edge(ns[i],ns[(i+1)%6])];
+function edges_of(ns)=[for(i=[0:5])solve_edge(ns[i],ns[route_next(i)])];
 function angles_of(ns)=
     let(ed=edges_of(ns))
-    [for(i=[0:5])[ed[(i+5)%6][1]+contact_in_delta[i],
+    [for(i=[0:5])[ed[route_prev(i)][1]+contact_in_delta[i],
                   ed[i][0]+contact_out_delta[i]]];
 function span_of(n,a)=n[4]==0?
     n[3]*mod360(n[3]*(a[1]-a[0])):
@@ -150,6 +163,12 @@ function spans_of(ns,as)=[for(i=[0:5])span_of(ns[i],as[i])];
 ref_nodes=nodes_at(neutral_flex);
 ref_angles=angles_of(ref_nodes);
 ref_spans=spans_of(ref_nodes,ref_angles);
+// L'enroulement choisi au neutre reste continu pendant la flexion,
+// même lorsque les deux tangentes d'un tambour sont presque opposées.
+// Ne pas réappliquer wrap180 à l'écart des contacts : à +/-180°,
+// cela ajouterait ou supprimerait artificiellement un tour complet.
+function continuous_span(i,n,a)=n[4]==0?span_of(n,a):
+    ref_spans[i]+wrap180(a[1]-ref_angles[i][1])-wrap180(a[0]-ref_angles[i][0]);
 // Le choix entier de la spire est fixé à l'angle neutre, puis
 // conservé : pas de saut artificiel d'une gorge à la suivante.
 function ref_start(i)=
@@ -161,7 +180,7 @@ function start_of(i,a,angle)=
     ref_start(i)+(wrap180(a[0]-ref_angles[i][0])-
     (spin_at(angle)-drum_spin_neutral))/(360*ref_nodes[i][4]);
 function route_at(angle)=
-    let(ns=nodes_at(angle),as=angles_of(ns),sp=spans_of(ns,as),
+    let(ns=nodes_at(angle),as=angles_of(ns),sp=[for(i=[0:5])continuous_span(i,ns[i],as[i])],
         st=[for(i=[0:5])start_of(i,as[i],angle)])
     [ns,as,sp,st];
 function route_pt(rt,i,t)=
@@ -172,7 +191,7 @@ function arc_length(rt,i)=
     let(n=rt[0][i],l=n[2]*abs(rt[2][i])*PI/180,
         dz=n[4]==0?0:rt[2][i]/(360*n[4])*hoist_pitch)
     sqrt(l*l+dz*dz);
-function line_length(rt,i)=norm(route_pt(rt,(i+1)%6,0)-route_pt(rt,i,1));
+function line_length(rt,i)=norm(route_pt(rt,route_next(i),0)-route_pt(rt,i,1));
 function path_length(rt)=sumv([for(i=[0:5])arc_length(rt,i)+line_length(rt,i)]);
 function fleet_angle(n,v)=asin(clamp(abs(unit(v)*rot([0,0,1],n[1])),0,1));
 function tangent_error(n,v,a)=
@@ -185,14 +204,14 @@ function stage_hit(p,j)=
     let(v=invrot(p-drum_center,drum_rot),s=stage_lims[j])
     v[2]>s[0] && v[2]<s[1] && norm([v[0],v[1]])<s[2]+cord_d_display/2;
 function foreign_hits(rt,i)=
-    let(a=route_pt(rt,i,1),b=route_pt(rt,(i+1)%6,0),
-        sa=stage_for_node[i],sb=stage_for_node[(i+1)%6])
+    let(a=route_pt(rt,i,1),b=route_pt(rt,route_next(i),0),
+        sa=stage_for_node[i],sb=stage_for_node[route_next(i)])
     [for(j=[0:2])if(j!=sa && j!=sb &&
       len([for(k=[1:49])if(stage_hit(a+(b-a)*k/50,j))1])>0)j];
 function bridge_hit(p,y)=abs(p[0]-rail_x)<17+cord_d_display/2 &&
     abs(p[1]-y)<5+cord_d_display/2 && abs(p[2])<rail_clear/2+cord_d_display/2;
 function bridge_hits(rt,i)=
-    let(a=route_pt(rt,i,1),b=route_pt(rt,(i+1)%6,0))
+    let(a=route_pt(rt,i,1),b=route_pt(rt,route_next(i),0))
     [for(y=bridge_heights)if(len([for(k=[1:49])if(bridge_hit(a+(b-a)*k/50,y))1])>0)y];
 rt=route_at(q);
 rt_neutral=route_at(neutral_flex);
@@ -208,6 +227,8 @@ module ring3(d1,d2,h){
 }
 module rod3(a,b,d=8){line3(a,b,d);}
 function loop_color(i)=i==0||i==1?[.08,.60,.36]:i==3||i==4?[.84,.39,.09]:[.42,.25,.75];
+// Les deux brins reliant un palan aux tambours gardent sa couleur.
+function edge_color(i)=loop_color(stage_for_node[i]<0?i:route_next(i));
 module continuous_cable(rt){
     for(i=[0:5]){
         span=rt[2][i]; N=max(1,ceil(abs(span)/arc_step));
@@ -217,8 +238,8 @@ module continuous_cable(rt){
                 a=route_pt(rt,i,k/N);b=route_pt(rt,i,(k+1)/N);
                 line3(a,b);ball3(a);
             }
-        color(len(foreign_hits(rt,i))+len(bridge_hits(rt,i))>0?[.95,.05,.08]:loop_color(i))
-            line3(route_pt(rt,i,1),route_pt(rt,(i+1)%6,0));
+        color(len(foreign_hits(rt,i))+len(bridge_hits(rt,i))>0?[.95,.05,.08]:edge_color(i))
+            line3(route_pt(rt,i,1),route_pt(rt,route_next(i),0));
     }
 }
 
@@ -361,13 +382,15 @@ if(show_axes){
     color("blue")rod3([0,0,0],[0,0,65],1.2);
 }
 if(show_diagnostics){
-    echo("flexion",q,"rotation tambour",spin_at(q));
+    echo("topologie",reverse_ext_loop,reverse_flex_loop,
+         "parcours ferme", [for(i=route_order)names[i]]);
+    echo("flexion",q,"rotation tambour",spin_at(q),"rapport ideal",drum_ratio);
     echo("longueur boucle geometrique (mm)",path_length(rt),
          "variation depuis neutre (mm)",path_length(rt)-path_length(rt_neutral));
     echo("longueur U geometrique (mm)",U_length(rt,q),
          "variation U depuis neutre (mm)",U_length(rt,q)-U_length(rt_neutral,neutral_flex));
-    for(i=[0:5]){
-        j=(i+1)%6;
+    for(i=route_order){
+        j=route_next(i);
         v=route_pt(rt,j,0)-route_pt(rt,i,1);
         echo("brin",names[i],names[j],"L mm",norm(v),
              "angles latéraux aux deux bouts (deg)",fleet_angle(rt[0][i],v),fleet_angle(rt[0][j],v),
