@@ -1,10 +1,78 @@
 # Implantation réglable cuisse–genou V0
 
-Étude d'assemblage OpenSCAD, et non jeu de pièces à imprimer. Elle réutilise
-les géométries existantes `triple_drum`, `knee_v0` et `pulley_v0` sans les
-modifier. Les axes et roulements 608ZZ sont représentés, ainsi que des
-enveloppes provisoires pour les deux longerons, les traverses et les
-tensionneurs supérieurs à vis.
+Assemblage OpenSCAD paramétrique et pièce de cuisse monobloc V0.
+Les géométries existantes `triple_drum`, `knee_v0` et `pulley_v0`
+sont réutilisées sans modification. Les axes et roulements 608ZZ sont
+représentés ; les tensionneurs eux-mêmes restent des enveloppes.
+
+Le monobloc est un prototype pour valider l'implantation et le montage
+manuel sous faible charge. Il ne valide pas la résistance aux charges
+définitives du robot.
+
+## Cuisse monobloc
+
+Les deux longerons sont intégrés dans une section creuse en U,
+ouverte vers l'arrière (+X). Sa face avant arrondie comporte deux
+ouvertures en losange. La platine supérieure elliptique ferme et
+solidarise la section. La grille de fixation 20 x 20 mm et l'interface
+des joues existantes sont conservées : trois rangées de fixation
+communes à Y = 56, 76 et 96 mm. La traverse de genou séparée peut
+toujours être utilisée ; les traverses internes de l'ancien fémur
+sont supprimées par défaut.
+
+| Dimension | V0 |
+|---|---:|
+| Longueur imprimée (Y=46 à 358 mm) | 312 mm |
+| Platine elliptique (antéro-postérieur x transversal) | 170 x 120 mm |
+| Épaisseur platine | 8 mm |
+| Passage hanche-cuisse | Ø44 mm |
+| Passages vis de tension | Ø6,5 mm |
+| Épaisseur de la face avant | 4 mm |
+| Longerons | 34 x 8 mm |
+| Vide entre longerons / largeur aux axes | 68 / 84 mm |
+| Section avant élargie, largeur max | 104 mm |
+| Losanges, largeur x hauteur | 68 x 100 mm |
+| Positions d'axe lisse Ø8, au-dessus du genou | Y=236 ou 266 mm |
+| Trous d'axe | Ø8,5 mm, avec ogive supérieure d'impression |
+| Grille de fixation M5 | Ø5,3 mm, pas 20 mm, avec ogive |
+
+La platine est volontairement une ellipse de départ, à ajuster aux
+proportions de la hanche d'e-HobbyT (stature ~1,45 m). Elle présente
+un passage central et deux trous dont X/Z suivent les positions
+des tensionneurs. Les attaches de hanche et le montage effectif des
+tensionneurs restent à définir. Ajustement vertical vers le haut
+de l'ordre de 4 mm avant contact des chapes avec la platine aux
+positions de référence ; ne pas confondre avec la course totale
+des paramètres.
+
+Le paramètre `drum_mount=0` sélectionne l'axe initial, `1` l'axe 30 mm
+plus haut pour l'implantation future du moteur. Les deux positions
+sont percées dans chaque longeron quelle que soit la sélection.
+Le moteur, sa platine et son interface de tension restent à définir.
+
+### Export et impression
+
+Sélectionner `piece="thigh"` dans le Customizer, puis F6 et exporter
+le STL, ou en ligne de commande :
+
+    openscad --hardwarnings --export-format binstl -D 'piece="thigh"' \
+      -o e-HobbyT_cuisse_monobloc_v0.stl src/actuators/femur_v0/femur.scad
+
+Le STL ne contient **que** la cuisse, déjà orientée platine elliptique
+sur le plateau (Z=0). Hauteur 312 mm ; encombrement 170 x 120 mm.
+Les losanges dépassent 45° par rapport à l'horizontale en orientation
+d'impression, et les trous horizontaux ont un toit ogival en pente
+à 45°. La géométrie a été conçue pour éviter les supports, mais
+vérifier le tranchage, l'adhérence et la stabilité d'une pièce haute.
+La hauteur est compatible avec les 325 mm nominaux de la H2D,
+à vérifier dans le profil machine du slicer.
+
+Contrôle STL OpenSCAD 2021.01 : 15 544 triangles, une composante
+connexe fermée, aucune arête non-manifold ni triangle dégénéré,
+volume géométrique 475 cm³. La quantité réellement extrudée dépend
+des paramètres de parois et de remplissage du slicer. Analyse des
+normales : pas de facette descendante au-delà de 45° hors plateau
+dans le maillage nominal. Ce n'est pas un essai d'impression.
 
 ## Utilisation
 
@@ -14,7 +82,7 @@ Depuis la racine du dépôt :
 
 F5 pour la prévisualisation. Les paramètres sont groupés en tête de fichier
 et accessibles également dans le Customizer d'OpenSCAD. Ne pas exporter
-l'assemblage entier en STL. Les pièces originales gardent leurs propres
+l'assemblage entier en STL ; utiliser `piece="thigh"` pour le monobloc. Les pièces originales gardent leurs propres
 fichiers d'impression.
 
 Pour modifier plusieurs paramètres sans déclencher le calcul à chaque
@@ -30,9 +98,12 @@ Positions en mm et rotations OpenSCAD en degrés [X,Y,Z].
 
 | Paramètre | Fonction |
 |---|---|
+| piece | assembly : étude d'implantation ; thigh : monobloc orienté impression |
 | flex_deg | Angle du genou, 0 à 120° |
 | animate | Avec Vue > Animer, fait varier l'angle de 0 à 120° |
-| drum_center, drum_rot | Position et orientation du triple tambour |
+| drum_center, drum_rot | Position principale et orientation du triple tambour |
+| drum_mount, drum_alt_dy | Choix du perçage d'axe (0, 1) et décalage vertical |
+| wraps70_delta, wraps50_delta | Correction entière indépendante du nombre de tours au neutre |
 | drum_spin_neutral | Indexation du tambour à l'angle neutre |
 | reverse_ext_loop, reverse_flex_loop | Inversent indépendamment l'ordre des deux poulies du palan E ou F |
 | lower_ext_pos, lower_flex_pos | Positions neutres des deux poulies mobiles |
@@ -42,7 +113,11 @@ Positions en mm et rotations OpenSCAD en degrés [X,Y,Z].
 | tension_ext, tension_flex | Déplacement vertical de chaque renvoi |
 | tension_common | Déplacement vertical commun des deux renvois |
 | rail_clear, rail_width, rail_t, rail_length, rail_x, rail_start_y | Géométrie des longerons |
-| bridge_heights | Liste des hauteurs de traverses |
+| shell_t, front_depth, front_curve_center, front_extra_width | Forme et épaisseur du U avant |
+| window_centers_y, window_width_z, window_height_y | Position et dimensions des ouvertures |
+| tensioner_plate_width, plate_transverse, plate_x, tensioner_plate_t | Dimensions, position et épaisseur de l'ellipse |
+| hip_pass_d, hip_pass_pos | Diamètre et position X/Z du passage central |
+| bridge_heights | Liste facultative de traverses, vide par défaut (ajouts pouvant nécessiter des supports) |
 | contact_in_delta, contact_out_delta | Corrections angulaires facultatives aux points de tangence, 6 entrées |
 | show_* | Affichage sélectif du châssis, câbles, poulies, axes, etc. |
 
@@ -98,7 +173,9 @@ fraction de tour imposée par les points d'entrée et de sortie.
 Le choix du nombre de tours au neutre est conservé pendant le mouvement :
 un écart de tangentes qui franchit 180° ne doit pas faire apparaître
 ou disparaître artificiellement un tour. Avec des tangentes opposées,
-deux tours nominaux peuvent correspondre à environ 1,5 tour effectif.
+deux tours nominaux peuvent correspondre à environ 1,5 ou 2,5 tours
+effectifs. Pour comparer une autre branche d'enroulement, les corrections
+entières `wraps70_delta` et `wraps50_delta` sont indépendantes.
 Le tambour Ø100 d'entraînement est visible mais pas encore son moteur.
 
 ## Diagnostics
@@ -119,10 +196,49 @@ au plan de la gorge ; l'objectif géométrique est de les réduire.
 Les points de contact sont déterminés par tangences projetées itératives ;
 ce calcul n'est pas une résolution exacte de la statique d'un câble 3D.
 
-### Comparaison des quatre topologies
+### Configuration de référence monobloc
 
-OpenSCAD 2021.01, positions initiales inchangées (Z des renvois hauts
-= 5 mm). Les quatre configurations ont été évaluées de 0 à 120° par
+Les réglages du fichier envoyé par Vincent sont repris sans modification :
+
+    lower_ext_pos  = [-48,120,5];
+    lower_flex_pos = [48,120,5];
+    lower_ext_rot  = [0,20,0];
+    lower_flex_rot = [0,-20,0];
+    upper_ext_pos  = [-45,305,18];
+    upper_flex_pos = [45,305,18];
+    upper_ext_rot  = [0,-5,0];
+    upper_flex_rot = [0,5,0];
+
+Évaluation géométrique des deux positions d'axe sur 25 angles de flexion
+(0 à 120° par 5°) ; 10 assemblages CSG complets parmi les 50 évaluations.
+
+| Axe tambour | Variation boucle (mm) | Angle latéral maximal (°) |
+|---|---:|---:|
+| Y=236 (initial) | 0,55 | 7,40 |
+| Y=266 (alternative) | 0,78 | 12,16 |
+
+Au neutre, avec l'axe initial, les brins haut E vers Ø50 et haut F
+vers Ø50 forment des angles latéraux maximaux de 1,32° et 3,86°.
+La longueur géométrique totale varie de seulement 0,55 mm avec ces
+réglages. Contrôle par échantillonnage des brins, enveloppes simplifiées
+des quatre poulies et du tambour sur les 50 positions : aucun passage
+dans le U ni dans les longerons détecté ; marges estimées minimales
+respectives ~8,2 / 7,4 / 6,7 mm (hors fixation des axes). Ce contrôle
+ne constitue pas une détection exhaustive des interférences 3D.
+
+Avec les nouveaux azimuts, le solveur sélectionne au neutre environ
+2,5 tours sur Ø50 et 1,5 tour sur Ø70. Le Ø50 dépasse les cinq gorges
+à partir de 100° dans les angles échantillonnés ; le Ø70 dépasse aussi
+légèrement à 120°. Pour essayer 1,5 tour sur Ø50 sans changer le
+rapport, régler `wraps50_delta=-1` : à 0, 60 et 120° le Ø50 reste dans
+les gorges, mais le Ø70 dépasse encore d'environ 0,07 tour à 120°.
+La réserve de gorge et l'adhérence avec moins de spires sont à vérifier ;
+ne pas faire de mouvement forcé au-delà des limites de gorge.
+
+### Comparaison des quatre topologies (historique, anciens réglages)
+
+OpenSCAD 2021.01, anciens réglages (Z des renvois hauts = 5 mm,
+poulies basses à X=±45, Z=0, rotations nulles). Les quatre configurations ont été évaluées de 0 à 120° par
 pas de 5° (100 évaluations, dont 20 assemblages CSG complets), sans
 avertissement du logiciel. Les alertes géométriques propres au modèle
 ne sont pas des avertissements d'OpenSCAD.
@@ -152,16 +268,14 @@ avec E inversé seul et les deux renvois hauts décalés vers le Ø50
 (Z = 16 mm au lieu de 5 mm), on obtient une variation de longueur
 de 1,21 mm et un angle maximal de 8,09° sur neuf positions
 (0 à 120° par pas de 15°). Le dépassement mineur de gorge Ø70 à 120°
-subsiste. Cette variante est à explorer ; les positions initiales
-du fichier ne sont pas modifiées.
+subsiste. Cette variante a précédé la nouvelle implantation monobloc.
 
     openscad -D 'upper_ext_pos=[-45,305,16]' \
       -D 'upper_flex_pos=[45,305,16]' \
       src/actuators/femur_v0/femur.scad
 
 Il reste à optimiser les positions/orientations, l'indexation et la
-réserve de gorge, avant de définir les pièces du châssis et les
-tensionneurs. Les longueurs ne sont pas contraintes par un solveur de
+réserve de gorge, avant de définir les interfaces de hanche, moteur et tensionneurs. Les longueurs ne sont pas contraintes par un solveur de
 corde inextensible et les interférences ne font pas l'objet d'une
 détection exhaustive. Les fixations, le guidage latéral des chapes
 mobiles, les butées et le maintien sous charge ne sont pas validés.
