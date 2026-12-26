@@ -50,8 +50,10 @@ package VISAGE_PARAMETRES is
    end record;
 
    type VARIATION is record
+      D_BROW_Y         : INTEGER range -40 .. 40;
       D_BROW_ANG       : INTEGER range -25 .. 25;
       D_EYE_CANT       : INTEGER range -15 .. 15;
+      D_EYE_CLOSE      : INTEGER range 0 .. 100;
       D_LSUP_Y         : INTEGER range -128 .. 128;
       D_LINF_Y         : INTEGER range -128 .. 128;
       D_MOUTH_CURVE    : INTEGER range -30 .. 30;
@@ -124,8 +126,10 @@ package VISAGE_PARAMETRES is
 
    NEUTRE : constant VARIATION :=
      (
+      D_BROW_Y         => 0,
       D_BROW_ANG       => 0,
       D_EYE_CANT       => 0,
+      D_EYE_CLOSE      => 0,
       D_LSUP_Y         => 0,
       D_LINF_Y         => 0,
       D_MOUTH_CURVE    => 0,
@@ -135,8 +139,10 @@ package VISAGE_PARAMETRES is
 
    EXPRESSION : constant VARIATION :=
      (
+      D_BROW_Y         => 0,
       D_BROW_ANG       => -6,
       D_EYE_CANT       => 0,
+      D_EYE_CLOSE      => 0,
       D_LSUP_Y         => 66,
       D_LINF_Y         => 102,
       D_MOUTH_CURVE    => 0,

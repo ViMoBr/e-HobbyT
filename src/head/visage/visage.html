@@ -90,7 +90,7 @@ input[type=range]:focus-visible{outline:2px solid #c9c4ff;outline-offset:4px}
 </head>
 <body>
 <header>
-  <h1>robot <span>face</span> v2.1 — bézier</h1>
+  <h1>robot <span>face</span> v2.2 — bézier</h1>
   <span class="tag">480×320</span>
   <span class="tag">référence + incréments</span>
   <button class="tag" type="button" onclick="saveSliderSettings()">sauvegarder paramètres</button>
@@ -165,6 +165,8 @@ input[type=range]:focus-visible{outline:2px solid #c9c4ff;outline-offset:4px}
       <div class="stitle blue">mouvement REGARD</div>
       <div class="ctrl"><label>Pupille X Δ</label><input type="range" class="green-thumb" id="d_pupil_x" min="-14" max="14" value="0" step="1"><span class="val" id="d_pupil_x_v">0</span></div>
       <div class="ctrl"><label>Pupille Y Δ</label><input type="range" class="green-thumb" id="d_pupil_y" min="-10" max="10" value="0" step="1"><span class="val" id="d_pupil_y_v">0</span></div>
+      <div class="stitle blue">PAUPIÈRES</div>
+      <div class="ctrl" title="0 = œil de référence, 100 = œil fermé"><label>Fermeture Δ (%)</label><input type="range" class="green-thumb" id="d_eye_close" min="0" max="100" value="0" step="1"><span class="val" id="d_eye_close_v">0</span></div>
       <div class="stitle blue">PUPILLE</div>
       <div class="ctrl"><label>Rayon Δ</label><input type="range" class="green-thumb" id="d_pupil_r" min="-8" max="8" value="0" step="1"><span class="val" id="d_pupil_r_v">0</span></div>
 
@@ -181,6 +183,8 @@ input[type=range]:focus-visible{outline:2px solid #c9c4ff;outline-offset:4px}
   <div class="modes">
     <label title="Masquer temporairement les variations sans changer leurs valeurs"><input type="checkbox" id="referenceOnly" onchange="drawFace()">Référence seule (Δ = 0)</label>
     <label title="Deux dalles portrait, écart illustratif de 16 pixels"><input type="checkbox" id="dual" onchange="drawFace()">Deux écrans TFT</label>
+    <label title="Clignement aléatoire toutes les 2 à 6 s ; suspendu en mode référence seule"><input type="checkbox" id="autoBlink" checked>Clignement auto</label>
+    <button class="tag" type="button" onclick="blink()">cligner</button>
   </div>
 </div>
 
@@ -214,7 +218,8 @@ input[type=range]:focus-visible{outline:2px solid #c9c4ff;outline-offset:4px}
       <div class="ctrl"><label>Int Dtg dx</label><input type="range" id="r_bint_dtg_dx" min="0" max="128" value="20" step="1"><span class="val" id="r_bint_dtg_dx_v">20</span></div>
       <div class="ctrl"><label>Int Dtg dy</label><input type="range" id="r_bint_dtg_dy" min="-128" max="128" value="5" step="1"><span class="val" id="r_bint_dtg_dy_v">5</span></div>
 
-      <div class="sub">Inclinaison symétrique</div>
+      <div class="sub">Mouvement symétrique</div>
+      <div class="ctrl" title="Négatif = sourcils levés, positif = sourcils baissés"><label>Sourcil Y Δ</label><input type="range" class="green-thumb" id="d_brow_y" min="-40" max="40" value="0" step="1"><span class="val" id="d_brow_y_v">0</span></div>
       <div class="ctrl"><label>Angle Δ</label><input type="range" class="green-thumb" id="d_brow_ang" min="-25" max="25" value="-6" step="1"><span class="val" id="d_brow_ang_v">-6</span></div>
 
       <div class="ctrl"><label>Couleur sourcils</label>
@@ -250,7 +255,7 @@ input[type=range]:focus-visible{outline:2px solid #c9c4ff;outline-offset:4px}
       <div class="stitle blue">mouvement BOUCHE</div>
       <div class="ctrl"><label>Lèvre sup Y Δ</label><input type="range" class="green-thumb" id="d_lsup_y" min="-128" max="128" value="66" step="1"><span class="val" id="d_lsup_y_v">66</span></div>
       <div class="ctrl"><label>Lèvre inf Y Δ</label><input type="range" class="green-thumb" id="d_linf_y" min="-128" max="128" value="102" step="1"><span class="val" id="d_linf_y_v">102</span></div>
-      <div class="ctrl"><label>Courbure Δ</label><input type="range" class="green-thumb" id="d_mouth_curve" min="-30" max="30" value="0" step="1"><span class="val" id="d_mouth_curve_v">0</span></div>
+      <div class="ctrl" title="Positif = sourire (commissures relevées), négatif = moue"><label>Courbure Δ (+ sourire)</label><input type="range" class="green-thumb" id="d_mouth_curve" min="-30" max="30" value="0" step="1"><span class="val" id="d_mouth_curve_v">0</span></div>
 
       <div class="ctrl"><label>Couleur bouche</label>
         <div id="mouthColors" style="display:flex;gap:4px;flex-wrap:wrap;flex:1"></div>
@@ -270,6 +275,7 @@ const W = 480, H = 320, CX = W/2, CY = H/2;
 /* ══ STATE ══ */
 let R = {}; // référence
 let D = {}; // deltas
+let blinkK = 0; // clignement en cours : 0 ouvert, 1 fermé
 
 const irisPalette = ['#7fa6c2', '#52799b', '#7aa071', '#4f7f64', '#a17a42', '#7a5635', '#5a3a25', '#33271f'];
 //const irisPalette = ['#6f8fa6', '#4f6f8f', '#6f8f7a', '#4f7560', '#8a6f45', '#6b4a2f', '#4a3424', '#2f2a24'];
@@ -338,8 +344,8 @@ const refIds = [
   ['r_ring',R,'ring'],['r_reflet',R,'reflet'],
 ];
 const deltaIds = [
-  ['d_brow_ang',D,'brow_ang'],
-  ['d_eye_cant',D,'eye_cant'],
+  ['d_brow_y',D,'brow_y'],['d_brow_ang',D,'brow_ang'],
+  ['d_eye_cant',D,'eye_cant'],['d_eye_close',D,'eye_close'],
   ['d_lsup_y',D,'lsup_y'],['d_linf_y',D,'linf_y'],['d_mouth_curve',D,'mouth_curve'],
   ['d_pupil_x',D,'pupil_x'],['d_pupil_y',D,'pupil_y'],['d_pupil_r',D,'pupil_r'],
 ];
@@ -449,7 +455,7 @@ function collectSliderSettings() {
     values[el.id] = el.value;
   });
   return {
-    version: 2,
+    version: 3,
     savedAt: new Date().toISOString(),
     values,
     colors: collectFaceColors()
@@ -473,7 +479,16 @@ function applySliderSettingsData(data) {
   }
 
   // Les anciens fichiers v2 utilisaient deux coefficients fixes de 0,55.
-  const values = {r_lsup_tension:55, r_linf_tension:55, ...data.values};
+  const values = {r_lsup_tension:55, r_linf_tension:55,
+                  d_brow_y:0, d_eye_close:0, ...data.values};
+  // Avant la version 3, la courbure écartait seulement les lèvres de |courbure|.
+  // On reporte cet écart sur les deux lèvres : l'ancien tracé est conservé.
+  if (!(data.version >= 3)) {
+    const c = Math.abs(Number(values.d_mouth_curve) || 0);
+    values.d_lsup_y = (Number(values.d_lsup_y) || 0) - c;
+    values.d_linf_y = (Number(values.d_linf_y) || 0) + c;
+    values.d_mouth_curve = 0;
+  }
   for (const [id, obj, key] of [...refIds, ...deltaIds]) {
     if (!Object.prototype.hasOwnProperty.call(values, id)) continue;
     const value = Number(values[id]);
@@ -722,17 +737,21 @@ function drawEyes(D) {
 }
 
 function drawOneEye( exoX, exoY, endoX, endoY, mirrorTg, D) {
-  // Ouverture : scale des dy des tangentes
-//  const openScale = 1 + (D.eye_open || 0);
-  const openScale = 1;
-
   // Tangentes (côté oeil gauche, on mirrorise pour le droit)
   const sx = mirrorTg ? 1 : -1;
-  const exo_utg = {x: -sx * R.exo_utg_dx, y: -R.exo_utg_dy * openScale};
-  const exo_dtg = {x: sx * R.exo_dtg_dx, y: -R.exo_dtg_dy * openScale};
+  const exo_utg = {x: -sx * R.exo_utg_dx, y: -R.exo_utg_dy};
+  const exo_dtg = {x: sx * R.exo_dtg_dx, y: -R.exo_dtg_dy};
 
-  const endo_utg= {x: sx * R.endo_utg_dx,y: -R.endo_utg_dy * openScale};
-  const endo_dtg= {x: -sx * R.endo_dtg_dx,y: -R.endo_dtg_dy * openScale};
+  const endo_utg= {x: sx * R.endo_utg_dx,y: -R.endo_utg_dy};
+  const endo_dtg= {x: -sx * R.endo_dtg_dx,y: -R.endo_dtg_dy};
+
+  // Fermeture k : les tangentes du bord supérieur glissent linéairement vers
+  // celles du bord inférieur parcouru en sens inverse (exo → endo).
+  // k = 0 : œil de référence ; k = 1 : les deux bords coïncident exactement.
+  const k = Math.max(0, Math.min(1, (D.eye_close || 0) / 100));
+  const mix = (a, b) => a + k * (b - a);
+  const top_exo  = {x: mix( exo_utg.x,  -exo_dtg.x), y: mix( exo_utg.y,  -exo_dtg.y)};
+  const top_endo = {x: mix(-endo_utg.x, endo_dtg.x), y: mix(-endo_utg.y, endo_dtg.y)};
 
   const exo  = {x: exoX,  y: exoY};
   const endo = {x: endoX, y: endoY};
@@ -745,7 +764,7 @@ function drawOneEye( exoX, exoY, endoX, endoY, mirrorTg, D) {
   ctx.beginPath();
 
   ctx.moveTo(exo.x, exo.y);
-  cubicTo( exo, exo_utg, endo, {x:-endo_utg.x, y:-endo_utg.y});
+  cubicTo( exo, top_exo, endo, top_endo );
   cubicTo( endo, {x:-endo_dtg.x, y:-endo_dtg.y}, exo, exo_dtg);
 
   ctx.closePath();
@@ -799,7 +818,7 @@ function drawOneEye( exoX, exoY, endoX, endoY, mirrorTg, D) {
   ctx.beginPath();
 
   ctx.moveTo(exo.x, exo.y);
-  cubicTo(exo, exo_utg, endo, {x:-endo_utg.x, y:-endo_utg.y});
+  cubicTo(exo, top_exo, endo, top_endo);
   cubicTo(endo, {x:-endo_dtg.x, y:-endo_dtg.y}, exo, exo_dtg);
 
   ctx.closePath();
@@ -880,18 +899,23 @@ function drawMouth(D) {
 
   // Points caractéristiques avec deltas
   const cheilX = R.cheil_x;
-  const cheilY = R.cheil_y;
+  // Courbure signée c : déformation parabolique dy(x) = -c (x / cheilX)².
+  // Les commissures montent de c, le milieu des lèvres ne bouge pas, et les
+  // tangentes aux commissures suivent la pente 2c / cheilX.
+  const curve  = D.mouth_curve || 0;
+  const slope  = 2 * curve / cheilX;
+  const cheilY = R.cheil_y - curve;
+  const utgDy  = R.cheil_utg_dy - slope * R.cheil_utg_dx;
+  const dtgDy  = R.cheil_dtg_dy + slope * R.cheil_dtg_dx;
 
   const lsupY  = R.lsup_y  + (D.lsup_y  || 0);
   const linfY  = R.linf_y  + (D.linf_y  || 0);
 
-  const curve  = D.mouth_curve || 0;
-
   const Lcheil = {x: cx + cheilX, y: cheilY};	// Commissure gauche visage distance cx de l'axe de symetrie
   const Rcheil = {x: cx - cheilX, y: cheilY};	// Commissure droite visage distance cx de l'axe de symetrie
 
-  const Lsup   = {x: cx,          y: lsupY - Math.abs(curve)};
-  const Linf   = {x: cx,          y: linfY + Math.abs(curve)};
+  const Lsup   = {x: cx,          y: lsupY};
+  const Linf   = {x: cx,          y: linfY};
 
   // Tangentes Labial (angle → vecteur horizontal ±)
   const lsupA = R.lsup_ang * Math.PI / 180;
@@ -905,11 +929,11 @@ function drawMouth(D) {
 
   // Tangentes Cheilion
   // utg_dx dy  dtg_dx dy
-  const lcheil_utg = {x: -R.cheil_utg_dx, y: -R.cheil_utg_dy};	// parametre positif vers le haut, positif vers l' interieur
-  const rcheil_utg = {x:  R.cheil_utg_dx, y: R.cheil_utg_dy};	// symetrique
+  const lcheil_utg = {x: -R.cheil_utg_dx, y: -utgDy};	// parametre positif vers le haut, positif vers l' interieur
+  const rcheil_utg = {x:  R.cheil_utg_dx, y: utgDy};	// symetrique
 
-  const lcheil_dtg = {x: R.cheil_dtg_dx, y: -R.cheil_dtg_dy};	// parametre positif vers le bas, positif vers l' interieur
-  const rcheil_dtg = {x: R.cheil_dtg_dx, y: R.cheil_dtg_dy};	// symetrique (compte tenu du path)
+  const lcheil_dtg = {x: R.cheil_dtg_dx, y: -dtgDy};	// parametre positif vers le bas, positif vers l' interieur
+  const rcheil_dtg = {x: R.cheil_dtg_dx, y: dtgDy};	// symetrique (compte tenu du path)
 
   // Chemin spline ferme de bouche Lèvre supérieure (Lcheil > Lsup > Rcheil > Linf)
 
@@ -945,7 +969,8 @@ function renderModel(D) {
 function drawFace() {
   const split = document.getElementById('dual').checked;
   const ref = document.getElementById('referenceOnly').checked;
-  const expression = ref ? {} : D;
+  const expression = ref ? {} :
+    {...D, eye_close: Math.max(D.eye_close || 0, 100 * blinkK)};
   const gap = 16, panel = 320, height = 480;
   const w = split ? 2 * panel + gap : W, h = split ? height : H;
   if (canvas.width !== w || canvas.height !== h) {
@@ -978,7 +1003,41 @@ function drawFace() {
     (ref ? ' · Δ masqués à l’écran uniquement' : '');
 }
 
+/* ══ CLIGNEMENT ══ */
+// Animation d'affichage : ne modifie ni les curseurs, ni le JSON, ni l'export Ada.
+const BLINK_CLOSE = 80, BLINK_HOLD = 40, BLINK_OPEN = 140; // ms
+let blinkRunning = false;
+
+function blink() {
+  if (blinkRunning) return;
+  blinkRunning = true;
+  const t0 = performance.now();
+  function step(now) {
+    const t = Math.max(0, now - t0);
+    const end = BLINK_CLOSE + BLINK_HOLD + BLINK_OPEN;
+    if (t < BLINK_CLOSE) blinkK = t / BLINK_CLOSE;
+    else if (t < BLINK_CLOSE + BLINK_HOLD) blinkK = 1;
+    else blinkK = Math.max(0, (end - t) / BLINK_OPEN);
+    drawFace();
+    if (t < end) requestAnimationFrame(step);
+    else blinkRunning = false;
+  }
+  requestAnimationFrame(step);
+}
+
+function scheduleBlink() {
+  setTimeout(() => {
+    if (document.getElementById('autoBlink').checked &&
+        !document.getElementById('referenceOnly').checked) blink();
+    scheduleBlink();
+  }, 2000 + 4000 * Math.random());
+}
+
+if (matchMedia('(prefers-reduced-motion: reduce)').matches)
+  document.getElementById('autoBlink').checked = false;
+
 drawFace();
+scheduleBlink();
 </script>
 </body>
 </html>

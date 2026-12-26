@@ -1,8 +1,8 @@
 # e-HobbyT · Le visage paramétrique
 
-**Générateur 2.1 — définition du visage, expression et affichage sur deux dalles**
+**Générateur 2.2 — définition du visage, expression et affichage sur deux dalles**
 
-Le visage tient dans **44 nombres de référence, 4 couleurs et 8 variations**. Les deux tensions labiales appartiennent à la référence. Chaque Arduino peut conserver l’identité du personnage et recevoir uniquement son expression courante pendant l’animation.
+Le visage tient dans **44 nombres de référence, 4 couleurs et 10 variations**. Les deux tensions labiales appartiennent à la référence. Chaque Arduino peut conserver l’identité du personnage et recevoir uniquement son expression courante pendant l’animation.
 
 ## Essai sur ordinateur
 
@@ -16,7 +16,7 @@ firefox src/head/visage/visage.html
 2. Cocher **Deux écrans TFT** et déplacer **Pupille X Δ**. Les deux yeux doivent regarder dans la même direction.
 3. Utiliser **sauver JSON** pour garder les réglages ou **export Ada 83** pour retrouver la structure de [visage_parametres.ads](visage_parametres.ads).
 
-Le générateur fonctionne sur ordinateur. [Le premier essai sur UNO](#premier-essai-sur-uno) décrit le rendu embarqué à réaliser.
+Le générateur fonctionne sur ordinateur. [Le premier essai sur UNO](uno/) contient le programme autonome et les instructions de compilation.
 
 ## Régler la bouche
 
@@ -25,7 +25,7 @@ Cocher **Référence seule** pour voir la forme de base. Décocher pour retrouve
 | Essai | Tension supérieure | Tension inférieure | Effet attendu avec les autres valeurs initiales |
 |---|---:|---:|---|
 | Tracé historique | 55 % | 55 % | Point bas assez étroit |
-| Ouverture de la v2.1 | 55 % | 120 % | Bas plus arrondi, haut inchangé |
+| Ouverture de la v2.2 | 55 % | 120 % | Bas plus arrondi, haut inchangé |
 | Comparaison | 55 % | 160 % | Bas plus large et plus plat au centre |
 
 ![Comparaison des tensions inférieures à 55 %, 120 % et 160 %](tensions.png)
@@ -38,7 +38,7 @@ Pour chaque lèvre, calculer `h = r_cheil_x × tension / 100`. La lèvre supéri
 
 Le repère logique mesure **480 × 320**. X croît vers la droite de l’image, Y vers le bas. Les abscisses anatomiques sont des distances à l’axe X = 240. Les ordonnées sont absolues avant application des variations. Les bornes sont inclusives et le pas vaut 1. Les composantes de tangente sont exprimées dans le repère logique, avant application des signes de parcours et des multiplicateurs signalés.
 
-Les identifiants sont ceux de l’objet JSON `values`. Le préfixe `r_` désigne la référence et `d_` une variation. Les valeurs initiales sont celles d’une ouverture sans relecture. Le JSON reste en version 2. Les fichiers dépourvus de l’une des tensions retrouvent 55 % pour le champ manquant, même après modification des curseurs.
+Les identifiants sont ceux de l’objet JSON `values`. Le préfixe `r_` désigne la référence et `d_` une variation. Les valeurs initiales sont celles d’une ouverture sans relecture. Le JSON passe en version 3. À la relecture d’une version antérieure, la valeur absolue de l’ancienne courbure est reportée sur les deux déplacements labiaux, dans les limites des curseurs. La courbure signée est remise à zéro, de même que les nouveaux champs absents. Les fichiers dépourvus de l’une des tensions retrouvent 55 % pour le champ manquant, même après modification des curseurs.
 
 ### Contour du visage · 6
 
@@ -120,22 +120,24 @@ Chaque palette propose huit teintes. Le JSON accepte aussi une couleur RVB perso
 | `colors.brow` | `#c9a36b` | Sourcils |
 | `colors.mouth` | `#c28b82` | Intérieur de la bouche, dont dérive le trait plus sombre |
 
-### Variations d’expression · 8
+### Variations d’expression · 10
 
 | Identifiant | Plage | Initial | Rôle |
 |---|---:|---:|---|
+| `d_brow_y` | -40 à 40 | 0 | Translation des deux sourcils. Une valeur négative les relève. |
 | `d_brow_ang` | -25 à 25 | -6 | Angle en degrés. Une valeur positive descend les pointes externes et monte les pointes internes, symétriquement. |
 | `d_eye_cant` | -15 à 15 | 0 | Décalage vertical en unités du dessin. Ajouté au coin externe et soustrait au coin interne. |
+| `d_eye_close` | 0 à 100 | 0 | Fermeture des paupières en %. À 100 %, les deux bords coïncident. |
 | `d_lsup_y` | -128 à 128 | 66 | Translation verticale du point supérieur médian. |
 | `d_linf_y` | -128 à 128 | 102 | Translation verticale du point inférieur médian. |
-| `d_mouth_curve` | -30 à 30 | 0 | Sa valeur absolue écarte les deux points médians, sans déplacer les commissures. |
+| `d_mouth_curve` | -30 à 30 | 0 | Une valeur positive relève les commissures et une valeur négative les abaisse. Les deux points médians restent fixes. |
 | `d_pupil_x` | -14 à 14 | 0 | Déplacement horizontal commun des deux iris et pupilles, positif vers la droite de l’image. |
 | `d_pupil_y` | -10 à 10 | 0 | Déplacement vertical commun, positif vers le bas. |
 | `d_pupil_r` | -8 à 8 | 0 | Variation du rayon de la pupille, rayon effectif borné à 1 au minimum. |
 
 ## Construire un répertoire d’expressions
 
-**La pose affichée à l’ouverture est déjà expressive.** Les décalages de +66 et +102 placent le haut de la bouche à Y = 248 et le bas à Y = 314. Les commissures restent à Y = 196 et les sourcils sont à −6°. Avec les huit variations à zéro, les points médians retrouvent Y = 182 et Y = 212. Le neutre mathématique peut donc déjà montrer une bouche entrouverte.
+**La pose affichée à l’ouverture est déjà expressive.** Les décalages de +66 et +102 placent le haut de la bouche à Y = 248 et le bas à Y = 314. Les commissures restent à Y = 196 et les sourcils sont à −6°. Avec les dix variations à zéro, les points médians retrouvent Y = 182 et Y = 212. Le neutre mathématique peut donc déjà montrer une bouche entrouverte.
 
 Les variations sont des écarts absolus à la référence. À chaque trame, recalculer la pose à partir de la référence et du dernier bloc reçu. Une trame perdue ne crée ainsi aucune dérive.
 
@@ -146,7 +148,9 @@ Les variations sont des écarts absolus à la référence. À chaque trame, reca
 | Mouvement inverse | −12 | −20 | 170 et 192 | Deux commissures plus basses que le centre |
 | Ouverture | −5 | +20 | 177 et 232 | Écart central de 55 |
 
-Les six autres variations valent zéro dans ces essais. Le sens de la courbure se pilote déjà en déplaçant les deux points médians ensemble. La valeur absolue de `d_mouth_curve` agit sur l’ouverture, ce qui explique que +10 et −10 produisent la même bouche. Deux extensions possibles sont le déplacement vertical signé des commissures et une commande de fermeture des paupières.
+Les huit autres variations valent zéro dans ces essais. On peut aussi laisser les lèvres au repos et essayer `d_mouth_curve` à +10 puis à −10. Les commissures passent de Y = 186 à Y = 206, et les tangentes s’adaptent à la courbure.
+
+La fermeture interpole les tangentes du bord supérieur vers celles du bord inférieur parcouru en sens inverse. Le clignement du navigateur prend 80 ms pour fermer, 40 ms pour maintenir et 140 ms pour rouvrir. Il se superpose par maximum à `d_eye_close` et ne modifie ni le JSON ni les constantes exportées. Le mode référence seule masque ce mouvement.
 
 Pour réutiliser un sourire sur des visages de largeurs différentes, enregistrer son déplacement en fraction de la demi-largeur de bouche sur le calculateur principal. Reconvertir en unités du modèle avant transmission. Le même principe s’applique au regard en prenant le rayon de l’iris pour unité.
 
@@ -156,45 +160,31 @@ Pour réutiliser un sourire sur des visages de largeurs différentes, enregistre
 
 Le bouton **export Ada 83** produit une spécification autonome `VISAGE_PARAMETRES` qui contient les types contraints `REFERENCE`, `VARIATION`, `RGB`, `PALETTE` et les constantes `MODELE`, `COULEURS`, `NEUTRE` et `EXPRESSION`. Les identifiants des champs reprennent les clés du JSON en majuscules. Le fichier fourni en exemple correspond à l’ouverture du générateur. L’export facilite un premier essai sans lecteur JSON sur cible. Le générateur graphique reste en JavaScript.
 
-Le premier programme AVR se limite au calcul de l’œil, à la réception série et à l’écriture d’une fenêtre sur l’ILI9488. L’export Ada décrit les données. Le pilote et le programme embarqué restent à écrire.
-
 ### Premier essai sur UNO
 
-**Un œil, une carte, une fenêtre fixe.** Pour chaque nouvelle expression, redessiner toute la fenêtre ligne par ligne, même si seule la pupille a bougé. La SRAM ne contient ni image précédente ni liste des pixels modifiés.
+[Le programme autonome et son test sur ordinateur](uno/) dessinent un œil dans une fenêtre fixe de 80 × 64 pixels. Le choix du côté se fait à la compilation. Le pilote redessine chaque ligne en entier et utilise un tampon de 80 indices de couleur. L’essai utilise la géométrie initiale intégrée au programme et une séquence de poses locale. La liaison série décrite plus bas est prévue pour l’étape suivante.
 
-Avec la référence initiale et la projection décrite plus bas, le rendu Canvas de l’œil isolé a été mesuré pour les 31 valeurs entières de `d_eye_cant`. Les autres variations de l’œil agissent à l’intérieur de son contour. Le tableau donne les coordonnées locales sur chaque dalle, bornes incluses. Gauche et droite sont celles de l’observateur face au robot.
+| Côté vu de face | Fenêtre sur la dalle, bornes incluses |
+|---|---|
+| `Gauche` | X 182 à 261, Y 165 à 228 |
+| `Droite` | X 58 à 137, Y 165 à 228 |
 
-| Côté | Pixels occupés par l’œil, contour inclus | Fenêtre d’essai de 80 × 64 |
-|---|---|---|
-| `GAUCHE` | X 185 à 257, Y 168 à 225 | X 182 à 261, Y 165 à 228 |
-| `DROITE` | X 62 à 134, Y 168 à 225 | X 58 à 137, Y 165 à 228 |
-
-Cette fenêtre convient au modèle fourni. Si la géométrie de référence change, vérifier ses limites au chargement de la configuration. Les mesures portent sur le dessin logiciel, la validation sur la dalle reste à faire.
-
-1. Initialiser la dalle et tracer le fond une fois. Pour le premier essai, prendre une couleur de peau uniforme.
-2. À réception du bloc de variations complet, ouvrir la fenêtre de l’œil et démarrer l’écriture en mémoire écran.
-3. Pour chaque ligne, préparer les 80 pixels de fond, puis dessiner le blanc, l’iris, la pupille et le reflet en les limitant à l’ouverture de l’œil. Poser le trait des paupières en dernier.
-4. Écrire cette ligne une seule fois et réutiliser le même tampon. Aucun effacement visible ne précède le dessin.
-5. Essayer les extrêmes du regard, du rayon et de l’inclinaison. Vérifier l’absence de traces et chronométrer le dessin sur la carte avant d’optimiser.
-
-En RGB565, le tampon occupe **160 octets** et le transfert représente **10 240 octets** par pose, soit 30 fois moins que les 307 200 octets d’une dalle entière. Le modèle UNO R3 à ATmega328P dispose de 2 Kio de SRAM. Vérifier le câblage et le mode du shield. En parallèle 8 bits et RGB565, un pixel demande deux transferts.
-
-Pour ajouter les sourcils, agrandir la fenêtre si nécessaire et rendre ensemble les éléments qui peuvent se chevaucher. La demi-bouche peut avoir sa propre fenêtre fixe. Toute zone qui dépasse le contour du visage doit retrouver aussi la couleur du fond extérieur.
+Le rendu Canvas de la v2.2 a été simulé pour les 31 inclinaisons et les 101 fermetures entières. Les jointures du trait en pointe atteignent parfois X = 179 à gauche ou X = 140 à droite. Le tracé entier du prototype limite le contour aux coins de l’œil et tient dans les fenêtres indiquées.
 
 ### Liaison série et choix du côté
 
-Le même programme dessert les deux cartes. Une constante Ada `COTE`, de type énuméré `(GAUCHE, DROITE)`, sélectionne la dalle. Pour le premier essai, une seule carte suffit.
+Le même programme dessert les deux cartes. La constante Ada `Face`, de type `Cote` à deux valeurs `(Gauche, Droite)`, sélectionne la dalle. Pour le premier essai, une seule carte suffit.
 
 | Envoi par le calculateur | Contenu proposé | Charge utile |
 |---|---|---:|
 | Une fois au démarrage ou après chaque reset de la carte | 44 paramètres de référence sur 16 bits et 4 couleurs RGB565 | 96 octets |
-| À chaque nouvelle expression | Les 8 variations signées sur 16 bits, même si une seule change | 16 octets |
+| À chaque nouvelle expression | Les 10 variations signées sur 16 bits, même si une seule change | 20 octets |
 
-Au reset, la carte signale qu’elle est prête. Le calculateur lui renvoie la configuration, puis l’expression courante. Sur réception, la carte lit les champs dans l’ordre et conserve uniquement ceux qui servent à son dessin. Pour l’œil seul, les variations utiles sont `d_eye_cant`, `d_pupil_x`, `d_pupil_y` et `d_pupil_r`. Les références communes aux deux yeux sont nécessaires des deux côtés.
+Au reset, la carte signale qu’elle est prête. Le calculateur lui renvoie la configuration, puis l’expression courante. Sur réception, la carte lit les champs dans l’ordre et conserve uniquement ceux qui servent à son dessin. Pour l’œil seul, les variations utiles sont `d_eye_cant`, `d_eye_close`, `d_pupil_x`, `d_pupil_y` et `d_pupil_r`. Les références communes aux deux yeux sont nécessaires des deux côtés.
 
 Utiliser l’ordre des déclarations de [visage_parametres.ads](visage_parametres.ads), avec les couleurs dans l’ordre iris, peau, bouche, sourcils. Une convention possible est de transmettre l’octet de poids fort en premier et les entiers signés en complément à deux. La plage −128 à +128 dépasse celle d’un octet signé. Éviter la transmission brute des records Ada, dont le rangement dépend de la cible.
 
-Le calculateur envoie le même bloc de variations aux deux cartes. À 115 200 bit/s en 8N1, les 16 octets utiles prennent environ 1,39 ms par liaison hors en-tête. Le temps de dessin est à mesurer séparément.
+Le calculateur envoie le même bloc de variations aux deux cartes. À 115 200 bit/s en 8N1, les 20 octets utiles prennent environ 1,74 ms par liaison hors en-tête. Le temps de dessin est à mesurer séparément.
 
 ### Projection et raccord des deux écrans
 
