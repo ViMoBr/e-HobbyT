@@ -5,7 +5,7 @@ GNATMAKE ?= gnatmake
 PORT    ?= /dev/ttyACM0
 BAUD    ?= 115200
 MCU      = -mmcu=atmega328p
-ADAFLAGS = $(MCU) -Os -gnatp -gnatn -ffunction-sections -fdata-sections
+ADAFLAGS = $(MCU) -Os -gnat83 -gnatp -gnatn -ffunction-sections -fdata-sections
 # Ajouter ici les chemins du runtime si le compilateur en a besoin.
 RTSFLAGS ?=
 
@@ -16,10 +16,10 @@ build host:
 	mkdir -p $@
 
 build/oeil.o: oeil.adb oeil.ads | build
-	$(CC_AVR) $(ADAFLAGS) $(RTSFLAGS) -gnat83 -c $< -o $@
+	$(CC_AVR) $(ADAFLAGS) $(RTSFLAGS) -c $< -o $@
 
 build/essai_oeil.o: essai_oeil.adb oeil.ads | build
-	$(CC_AVR) $(ADAFLAGS) $(RTSFLAGS) -gnat95 -c $< -o $@
+	$(CC_AVR) $(ADAFLAGS) $(RTSFLAGS) -c $< -o $@
 
 # Le CRT AVR initialise RAM et pile. Pas d'elaboration dynamique au niveau
 # bibliotheque. La procedure principale ne revient jamais.
@@ -34,6 +34,7 @@ flash: build/oeil.hex
 	avrdude -p m328p -c arduino -P $(PORT) -b $(BAUD) -D -U flash:w:$<:i
 
 check: | host
+	cd host && $(GNATMAKE) -c -gnat83 -gnatc -I.. ../essai_oeil.adb
 	cd host && $(GNATMAKE) -gnat83 -gnato -O2 -I.. ../test_oeil.adb
 	cd host && ./test_oeil
 

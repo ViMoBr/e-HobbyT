@@ -31,11 +31,13 @@ make check
 xdg-open host/oeil.ppm
 ```
 
+`make check` commence par contrôler la syntaxe et la sémantique du pilote sur PC avec `-gnat83 -gnatc`. Cette étape n’exécute aucun accès aux registres.
+
 [Le test](test_oeil.adb) vérifie la symétrie des contours, le dégagement des bords de la fenêtre, la réduction progressive de l’ouverture et la fermeture complète pour les 31 inclinaisons et les 101 taux de fermeture des deux côtés. Il vérifie aussi le centre de la pupille, le reflet et des poses extrêmes. Le fichier PPM de 80 × 64 montre le regard au repos.
 
 ## 3. Compiler et charger
 
-Dans le même répertoire, utiliser un `avr-gcc` disposant du frontal Ada, des fichiers de support GNAT, du démarrage AVR et des outils binutils AVR. Le paquet GCC AVR limité au C/C++ ne suffit pas. Le [Makefile](Makefile) sépare les fichiers du PC et de la cible.
+Dans le même répertoire, utiliser un `avr-gcc` disposant du frontal Ada, des fichiers de support GNAT, du démarrage AVR et des outils binutils AVR. Le paquet GCC AVR limité au C/C++ ne suffit pas. Le [Makefile](Makefile) utilise `-gnat83` pour le pilote, le dessin et le test. Il sépare les fichiers du PC et de la cible.
 
 ```sh
 make
@@ -53,13 +55,17 @@ Le fond couleur peau apparaît d’abord. L’œil regarde devant lui, à gauche
 
 - La constante `Face` de [essai_oeil.adb](essai_oeil.adb) vaut `Gauche` pour la dalle à gauche de l’observateur. Passer à `Droite` pour l’autre carte. Le décalage du regard garde le même signe.
 - L’orientation portrait est réglée par `Orientation` (MADCTL). Pour une rotation de 180°, essayer 16#88# au lieu de 16#48#. Si le rouge et le bleu sont intervertis, changer le bit 3.
-- A5 reste à 1 pendant le calcul et l’écriture d’une pose. Mesurer la largeur d’une impulsion à l’oscilloscope ou à l’analyseur logique. À 20 ms par dessin, il tient environ quatre intervalles dans les 80 ms de fermeture. Les attentes entre poses sont hors impulsion. A5 et la broche SCL de l’UNO R3 sont reliées. Si cette ligne est utilisée ailleurs, mettre la constante `Sonde` à 0 avant compilation pour laisser A5 en entrée.
+- A5 reste à 1 pendant le calcul et l’écriture d’une pose. Mesurer la largeur d’une impulsion à l’oscilloscope ou à l’analyseur logique. À 20 ms par dessin, il tient environ quatre intervalles dans les 80 ms de fermeture. Les attentes entre poses sont hors impulsion. A5 et la broche SCL de l’UNO R3 sont reliées. Si cette ligne est utilisée ailleurs, mettre la constante `Sonde` à `False` avant compilation pour laisser A5 en entrée.
 - Si l’écran reste blanc, vérifier le modèle du contrôleur, le brochage et l’activité d’A5 et CD_WR. L’initialisation suppose les réglages électriques par défaut du module. Il n’y a pas de détection automatique.
 - Vérifier que la pupille disparaît totalement quand l’œil se ferme et qu’aucune traînée ne reste après déplacement du regard.
 
 ## Comment fonctionne le dessin
 
-[oeil.ads](oeil.ads) définit les cinq variations utiles et les sept teintes. [oeil.adb](oeil.adb) ne dépend d’aucun paquetage matériel. Il emploie le sous-ensemble Ada 83 et des entiers. Le pilote de carte utilise en plus les types modulaires d’Ada 95 et les adresses de registres de GNAT.
+[oeil.ads](oeil.ads) définit les cinq variations utiles et les sept teintes. [oeil.adb](oeil.adb) ne dépend d’aucun paquetage matériel. Il emploie le sous-ensemble Ada 83 et des entiers. Le pilote utilise un tableau de huit booléens avec `pragma Pack` pour le port C. Sur AVR, le premier élément correspond au bit de poids faible. Une copie en RAM conserve les niveaux des signaux, y compris A5. Chaque octet déclenche deux écritures complètes sur le port, WR bas puis WR haut.
+
+Les données sont des entiers de 0 à 255 sur huit bits. Le reste de la division par quatre isole les deux bits destinés au port B. Le compteur de Timer 1 est lu en deux octets. La fonction `Ecoule` tient compte du passage de 65 535 à zéro. Les intervalles mesurés doivent rester inférieurs à un tour de compteur, soit 1,048576 s.
+
+Pour le matériel, `System'To_Address` et `pragma Volatile` restent propres au support GNAT utilisé en mode Ada 83. Vérifier la représentation des ports sur la cible avant tout changement de compilateur.
 
 Pour le modèle fourni, les deux paupières ont les mêmes abscisses de contrôle. Les constantes correspondent à une échelle de 4/3 et à huit unités par pixel. Les abscisses de la paupière gauche vont de 37 à 592, avec les deux contrôles à 101 et 528. Les ordonnées des poignées hautes varient de −320 à +28 et de +28 à +156 pendant la fermeture. À 100 %, les deux cubiques coïncident. Une subdivision en 16 segments permet de calculer les ordonnées par colonne. Cette spécialisation devra être revue pour charger des références arbitraires.
 

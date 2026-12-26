@@ -8,12 +8,14 @@ package body Oeil is
 
    --  Coordonnees en huitiemes de pixel. Subdivision en 16 intervalles.
    function Cubique (A, B, C, D, T : Integer) return Integer is
+      E : Integer;
+
       function Inter (U, V : Integer) return Integer is
       begin
          return (U * (16 - T) + V * T + 8) / 16;
       end Inter;
-      E : constant Integer := Inter (B, C);
    begin
+      E := Inter (B, C);
       return Inter (Inter (Inter (A, B), E), Inter (E, Inter (C, D)));
    end Cubique;
 

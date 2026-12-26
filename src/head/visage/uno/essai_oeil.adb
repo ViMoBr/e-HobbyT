@@ -1,14 +1,23 @@
 --  Arduino UNO R3, ATmega328P 16 MHz, shield ILI9488 parallele 8 bits.
---  Seul ce fichier utilise les extensions de GNAT et les types modulaires.
+--  Ada 83. Les adresses des registres et leur volatilite dependent de GNAT.
 with System;
 with Oeil; use Oeil;
 procedure Essai_Oeil is
    Face : constant Cote := Gauche;  --  vu de face
    Orientation : constant := 16#48#;  --  MADCTL portrait, BGR
 
-   type Octet is mod 256;
-   type Mot is mod 65536;
-   DDR_B, PORT_B, DDR_C, PORT_C, DDR_D, PORT_D : Octet;
+   type Octet is range 0 .. 255;
+   for Octet'Size use 8;
+   type Tic is range 0 .. 65_535;
+
+   --  PC0 a PC5, dans l'ordre des bits du port C de l'AVR.
+   type Broche is (RD, WR, RS, CS, RST, A5, PC6, PC7);
+   type Signaux is array (Broche) of Boolean;
+   pragma Pack (Signaux);
+   for Signaux'Size use 8;
+
+   DDR_B, PORT_B, DDR_D, PORT_D : Octet;
+   DDR_C, PORT_C : Signaux;
    TCCR1A, TCCR1B, TCNT1L, TCNT1H : Octet;
    pragma Volatile (DDR_B);
    pragma Volatile (PORT_B);
@@ -20,67 +29,85 @@ procedure Essai_Oeil is
    pragma Volatile (TCCR1B);
    pragma Volatile (TCNT1L);
    pragma Volatile (TCNT1H);
-   for DDR_B'Address  use System'To_Address (16#24#);
-   for PORT_B'Address use System'To_Address (16#25#);
-   for DDR_C'Address  use System'To_Address (16#27#);
-   for PORT_C'Address use System'To_Address (16#28#);
-   for DDR_D'Address  use System'To_Address (16#2A#);
-   for PORT_D'Address use System'To_Address (16#2B#);
-   for TCCR1A'Address use System'To_Address (16#80#);
-   for TCCR1B'Address use System'To_Address (16#81#);
-   for TCNT1L'Address use System'To_Address (16#84#);
-   for TCNT1H'Address use System'To_Address (16#85#);
+   for DDR_B  use at System'To_Address (16#24#);
+   for PORT_B use at System'To_Address (16#25#);
+   for DDR_C  use at System'To_Address (16#27#);
+   for PORT_C use at System'To_Address (16#28#);
+   for DDR_D  use at System'To_Address (16#2A#);
+   for PORT_D use at System'To_Address (16#2B#);
+   for TCCR1A use at System'To_Address (16#80#);
+   for TCCR1B use at System'To_Address (16#81#);
+   for TCNT1L use at System'To_Address (16#84#);
+   for TCNT1H use at System'To_Address (16#85#);
+
+   --  SD_SS sur D10 reste haut. D11..D13 restent en entree.
+   SD_Inactive : constant Octet := 4;
+   Sonde : constant Boolean := True;
+   Repos : constant Signaux := (RD .. RST => True, others => False);
+   Sans_WR : constant Signaux := (WR => False, others => True);
+   Etat : Signaux := Repos;
+
+   type Paire is record
+      Fort, Faible : Octet;
+   end record;
+   Palette : constant array (Teinte) of Paire :=
+     (Peau    => (16#F6#, 16#B8#), Trait   => (16#63#, 16#0C#),
+      Blanc   => (16#FF#, 16#FF#), Anneau  => (16#3A#, 16#4A#),
+      Iris    => (16#7D#, 16#38#), Pupille => (16#08#, 16#41#),
+      Reflet  => (16#CE#, 16#FD#));
+
+   P : Pose := (0, 0, 0, 0, 0);
+
+   procedure Donnee (V : Octet);
+   pragma Inline (Donnee);
 
    --  Timer 1 libre, 16 us par pas. Lire le poids faible en premier.
-   function Heure return Mot is
+   function Heure return Tic is
       L : constant Octet := TCNT1L;
       H : constant Octet := TCNT1H;
    begin
-      return Mot (H) * 256 + Mot (L);
+      return Tic (H) * 256 + Tic (L);
    end Heure;
 
-   procedure Attendre (Ms : Positive) is
-      Debut : constant Mot := Heure;
-      Duree : constant Mot := Mot (Ms) * 62 + Mot (Ms / 2);
+   --  Un seul tour au maximum entre deux lectures (1,048576 s).
+   function Ecoule (Debut : Tic) return Tic is
+      Fin : constant Tic := Heure;
    begin
-      while Heure - Debut < Duree loop
+      if Fin >= Debut then
+         return Fin - Debut;
+      end if;
+      return (Tic'Last - Debut) + Fin + 1;
+   end Ecoule;
+
+   procedure Attendre (Ms : Positive) is
+      Debut : constant Tic := Heure;
+      Duree : constant Tic := Tic (Ms) * 62 + Tic (Ms / 2);
+   begin
+      while Ecoule (Debut) < Duree loop
          null;
       end loop;
    end Attendre;
 
-   --  A0..A4 = RD, WR, RS, CS, RESET. RD reste haut.
-   --  D8,D9 = bits 0,1. D2..D7 = bits 2..7. D0,D1 restent libres.
-   --  D10 = SD_SS haut. D11..D13 (SD_DI, SD_DO, SD_SCK) en entree.
-   --  A5 = PC5, mesure de la duree d'une pose. Mettre Sonde a 0
-   --  pour laisser A5 en entree. Tous les acces LCD conservent PC5.
-   Sonde        : constant Octet := 16#20#;
-   Mesure       : Octet := 0;
-   SD_Inactive  : constant Octet := 16#04#;
-   Commande_LCD : constant Octet := 16#13#;
-   Donnee_LCD   : constant Octet := 16#17#;
-   Repos        : constant Octet := 16#1F#;
-
-   procedure Ecrire (V, Mode : Octet) is
+   --  Les deux bits faibles vont sur PB0 et PB1. On conserve PD0 et PD1.
+   --  Ecrire le port C en entier pour chaque front de WR, sans relire le port.
+   procedure Donnee (V : Octet) is
+      Bas : constant Octet := V mod 4;
    begin
-      PORT_D := (PORT_D and 3) or (V and 16#FC#);
-      PORT_B := SD_Inactive or (V and 3);
-      PORT_C := Mode - 2;
-      PORT_C := Mode;
-   end Ecrire;
-   pragma Inline (Ecrire);
+      PORT_D := (V - Bas) + (PORT_D mod 4);
+      PORT_B := SD_Inactive + Bas;
+      PORT_C := Etat and Sans_WR;
+      PORT_C := Etat;
+   end Donnee;
 
    procedure Commande (V : Octet) is
    begin
-      PORT_C := Commande_LCD or Mesure;
-      Ecrire (V, Commande_LCD or Mesure);
-      PORT_C := Donnee_LCD or Mesure;
+      Etat (CS) := False;
+      Etat (RS) := False;
+      PORT_C := Etat;
+      Donnee (V);
+      Etat (RS) := True;
+      PORT_C := Etat;
    end Commande;
-
-   procedure Donnee (V : Octet) is
-   begin
-      Ecrire (V, Donnee_LCD or Mesure);
-   end Donnee;
-   pragma Inline (Donnee);
 
    procedure Coord (N : Integer) is
    begin
@@ -100,12 +127,12 @@ procedure Essai_Oeil is
       TCCR1A := 0;
       TCCR1B := 4;
       PORT_C := Repos;
-      DDR_C := 16#1F# or Sonde;
+      DDR_C := (RD .. RST => True, A5 => Sonde, others => False);
       PORT_B := SD_Inactive;
       DDR_B := 16#07#;
-      DDR_D := DDR_D or 16#FC#;
+      DDR_D := 16#FC# + (DDR_D mod 4);
       Attendre (10);
-      PORT_C := 16#0F#;
+      PORT_C := (RD .. CS => True, others => False);
       Attendre (20);
       PORT_C := Repos;
       Attendre (150);
@@ -115,17 +142,9 @@ procedure Essai_Oeil is
       Commande (16#36#); Donnee (Orientation);
       Commande (16#B6#); Donnee (2); Donnee (2); Donnee (16#3B#);
       Commande (16#13#);
-      PORT_C := Repos;
+      Etat := Repos;
+      PORT_C := Etat;
    end Initialiser;
-
-   type Paire is record
-      Fort, Faible : Octet;
-   end record;
-   Palette : constant array (Teinte) of Paire :=
-     (Peau    => (16#F6#, 16#B8#), Trait   => (16#63#, 16#0C#),
-      Blanc   => (16#FF#, 16#FF#), Anneau  => (16#3A#, 16#4A#),
-      Iris    => (16#7D#, 16#38#), Pupille => (16#08#, 16#41#),
-      Reflet  => (16#CE#, 16#FD#));
 
    procedure Fond is
    begin
@@ -137,15 +156,16 @@ procedure Essai_Oeil is
          end loop;
       end loop;
       Commande (16#29#);
-      PORT_C := Repos;
+      Etat := Repos;
+      PORT_C := Etat;
    end Fond;
 
    procedure Afficher (P : Pose) is
       Pixels : Ligne;
       Couleur : Paire;
    begin
-      Mesure := Sonde;
-      PORT_C := Repos or Mesure;
+      Etat (A5) := Sonde;
+      PORT_C := Etat;
       Preparer (Face, P);
       if Face = Gauche then
          Fenetre (182, 165, 80, 64);
@@ -160,21 +180,19 @@ procedure Essai_Oeil is
             Donnee (Couleur.Faible);
          end loop;
       end loop;
-      Mesure := 0;
-      PORT_C := Repos;
+      Etat := Repos;
+      PORT_C := Etat;
    end Afficher;
 
-   P : Pose := (0, 0, 0, 0, 0);
-
    procedure Cligner is
-      Debut : Mot;
+      Debut : Tic;
       T : Integer;
    begin
       --  80 ms de fermeture, 40 ms ferme, 140 ms de reouverture.
       --  Mesure ecoulee, pour sauter une pose si l'affichage est lent.
       Debut := Heure;
       loop
-         T := Integer ((Heure - Debut) / 50);  -- 0,8 ms par unite
+         T := Integer (Ecoule (Debut) / 50);  -- 0,8 ms par unite
          exit when T >= 100;
          P.Fermeture := T;
          Afficher (P);
@@ -184,7 +202,7 @@ procedure Essai_Oeil is
       Attendre (40);
       Debut := Heure;
       loop
-         T := Integer ((Heure - Debut) / 50);
+         T := Integer (Ecoule (Debut) / 50);
          exit when T >= 175;
          P.Fermeture := 100 - T * 4 / 7;
          Afficher (P);
