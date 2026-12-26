@@ -8,15 +8,16 @@ Aperçu calculé par simulation des formules entières. La compilation AVR et l�
 
 ## 1. Vérifier la carte
 
-Cible supposée : UNO R3 à ATmega328P, 16 MHz, shield **compatible UNO** au brochage ci-dessous. Vérifier les inscriptions du module. Un module SPI ou un shield pour Mega à bus 16 bits demande un autre pilote.
+Le pilote suit le brochage relevé sur le shield ILI9488 parallèle 8 bits du projet, monté sur un UNO R3 à ATmega328P de 16 MHz. [Brochage officiel de l’UNO R3](https://docs.arduino.cc/resources/datasheets/A000066-datasheet.pdf).
 
 | Signal du shield | Broche UNO | Bit AVR |
 |---|---|---|
 | LCD_D0, LCD_D1 | D8, D9 | PB0, PB1 |
 | LCD_D2 à LCD_D7 | D2 à D7 | PD2 à PD7 |
-| RD, WR, RS ou DC, CS, RESET | A0, A1, A2, A3, A4 | PC0 à PC4 |
-| Sélection SD maintenue haute | D10 | PB2 |
-| Mesure du temps de dessin | D13 | PB5 |
+| CD_RD, CD_WR, CD_RS, CD_CS, CD_RST | A0, A1, A2, A3, A4 | PC0 à PC4 |
+| SD_SS maintenu à 1 | D10 | PB2 |
+| SD_DI, SD_DO, SD_SCK laissés en entrée côté UNO | D11, D12, D13 | PB3, PB4, PB5 |
+| Mesure du temps de dessin | A5 (D19/SCL) | PC5 |
 
 Pour ce premier essai, laisser le logement SD vide. Le tactile n’est pas utilisé. Le programme utilise Timer 1 sans interruption et laisse D0 et D1 disponibles.
 
@@ -52,8 +53,8 @@ Le fond couleur peau apparaît d’abord. L’œil regarde devant lui, à gauche
 
 - La constante `Face` de [essai_oeil.adb](essai_oeil.adb) vaut `Gauche` pour la dalle à gauche de l’observateur. Passer à `Droite` pour l’autre carte. Le décalage du regard garde le même signe.
 - L’orientation portrait est réglée par `Orientation` (MADCTL). Pour une rotation de 180°, essayer 16#88# au lieu de 16#48#. Si le rouge et le bleu sont intervertis, changer le bit 3.
-- D13 reste à 1 pendant le calcul et l’écriture d’une pose. Mesurer la largeur d’une impulsion à l’oscilloscope ou à l’analyseur logique. À 20 ms par dessin, il tient environ quatre intervalles dans les 80 ms de fermeture. Les attentes entre poses sont hors impulsion.
-- Si l’écran reste blanc, vérifier le modèle du contrôleur, le brochage et l’activité de D13 et WR. L’initialisation suppose les réglages électriques par défaut du module. Il n’y a pas de détection automatique.
+- A5 reste à 1 pendant le calcul et l’écriture d’une pose. Mesurer la largeur d’une impulsion à l’oscilloscope ou à l’analyseur logique. À 20 ms par dessin, il tient environ quatre intervalles dans les 80 ms de fermeture. Les attentes entre poses sont hors impulsion. A5 et la broche SCL de l’UNO R3 sont reliées. Si cette ligne est utilisée ailleurs, mettre la constante `Sonde` à 0 avant compilation pour laisser A5 en entrée.
+- Si l’écran reste blanc, vérifier le modèle du contrôleur, le brochage et l’activité d’A5 et CD_WR. L’initialisation suppose les réglages électriques par défaut du module. Il n’y a pas de détection automatique.
 - Vérifier que la pupille disparaît totalement quand l’œil se ferme et qu’aucune traînée ne reste après déplacement du regard.
 
 ## Comment fonctionne le dessin

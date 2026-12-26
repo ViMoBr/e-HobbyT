@@ -50,8 +50,12 @@ procedure Essai_Oeil is
 
    --  A0..A4 = RD, WR, RS, CS, RESET. RD reste haut.
    --  D8,D9 = bits 0,1. D2..D7 = bits 2..7. D0,D1 restent libres.
-   --  D10 desactive la carte SD. D13 indique le temps de rendu.
-   Etat_B : Octet := 4;
+   --  D10 = SD_SS haut. D11..D13 (SD_DI, SD_DO, SD_SCK) en entree.
+   --  A5 = PC5, mesure de la duree d'une pose. Mettre Sonde a 0
+   --  pour laisser A5 en entree. Tous les acces LCD conservent PC5.
+   Sonde        : constant Octet := 16#20#;
+   Mesure       : Octet := 0;
+   SD_Inactive  : constant Octet := 16#04#;
    Commande_LCD : constant Octet := 16#13#;
    Donnee_LCD   : constant Octet := 16#17#;
    Repos        : constant Octet := 16#1F#;
@@ -59,7 +63,7 @@ procedure Essai_Oeil is
    procedure Ecrire (V, Mode : Octet) is
    begin
       PORT_D := (PORT_D and 3) or (V and 16#FC#);
-      PORT_B := Etat_B or (V and 3);
+      PORT_B := SD_Inactive or (V and 3);
       PORT_C := Mode - 2;
       PORT_C := Mode;
    end Ecrire;
@@ -67,14 +71,14 @@ procedure Essai_Oeil is
 
    procedure Commande (V : Octet) is
    begin
-      PORT_C := Commande_LCD;
-      Ecrire (V, Commande_LCD);
-      PORT_C := Donnee_LCD;
+      PORT_C := Commande_LCD or Mesure;
+      Ecrire (V, Commande_LCD or Mesure);
+      PORT_C := Donnee_LCD or Mesure;
    end Commande;
 
    procedure Donnee (V : Octet) is
    begin
-      Ecrire (V, Donnee_LCD);
+      Ecrire (V, Donnee_LCD or Mesure);
    end Donnee;
    pragma Inline (Donnee);
 
@@ -96,9 +100,9 @@ procedure Essai_Oeil is
       TCCR1A := 0;
       TCCR1B := 4;
       PORT_C := Repos;
-      DDR_C := DDR_C or 16#1F#;
-      PORT_B := Etat_B;
-      DDR_B := DDR_B or 16#27#;
+      DDR_C := 16#1F# or Sonde;
+      PORT_B := SD_Inactive;
+      DDR_B := 16#07#;
       DDR_D := DDR_D or 16#FC#;
       Attendre (10);
       PORT_C := 16#0F#;
@@ -140,8 +144,8 @@ procedure Essai_Oeil is
       Pixels : Ligne;
       Couleur : Paire;
    begin
-      Etat_B := 16#24#;
-      PORT_B := Etat_B;
+      Mesure := Sonde;
+      PORT_C := Repos or Mesure;
       Preparer (Face, P);
       if Face = Gauche then
          Fenetre (182, 165, 80, 64);
@@ -156,9 +160,8 @@ procedure Essai_Oeil is
             Donnee (Couleur.Faible);
          end loop;
       end loop;
+      Mesure := 0;
       PORT_C := Repos;
-      Etat_B := 4;
-      PORT_B := Etat_B;
    end Afficher;
 
    P : Pose := (0, 0, 0, 0, 0);
