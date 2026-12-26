@@ -1,0 +1,984 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>e-HobbyT · Visage paramétrique — Bézier</title>
+<style>
+@import url('https://fonts.googleapis.com/css2?family=DM+Mono:wght@300;400;500&family=Space+Grotesk:wght@400;500&display=swap');
+:root {
+  --bg:#0e0e12; --panel:#16161c; --panel2:#1c1c24;
+  --border:rgba(255,255,255,0.07); --border2:rgba(255,255,255,0.18);
+  --text:#e8e8f0; --muted:#6b6b80; --accent:#7c6dfa; --accent2:#fa6d9a;
+  --green:#4ade80; --yellow:#fbbf24;
+  --mono:'DM Mono',monospace; --sans:'Space Grotesk',sans-serif;
+}
+*{box-sizing:border-box;margin:0;padding:0;}
+body{background:var(--bg);color:var(--text);font-family:var(--sans);font-size:12px;height:100vh;overflow:hidden;display:flex;flex-direction:column;}
+header{display:flex;align-items:center;gap:12px;padding:7px 16px;border-bottom:1px solid var(--border);flex-shrink:0;}
+header h1{font-family:var(--mono);font-size:12px;font-weight:400;color:var(--muted);letter-spacing:.08em;}
+header h1 span{color:var(--accent);}
+.tag{font-family:var(--mono);font-size:10px;padding:2px 6px;border-radius:3px;border:1px solid var(--border2);color:var(--muted);}
+button.tag{background:transparent;cursor:pointer;}
+button.tag:hover{color:var(--text);border-color:var(--accent);}
+#saveStatus{margin-left:auto;}
+.main{display:flex;flex:1;overflow:hidden;}
+
+/* ── PANELS ── */
+.side{width:370px;flex-shrink:0;display:flex;flex-direction:column;overflow:hidden;}
+.side.left{border-right:1px solid var(--border);}
+.side.right{border-left:1px solid var(--border);}
+.tabs{display:flex;border-bottom:1px solid var(--border);flex-shrink:0;}
+.tab{flex:1;padding:7px;font-family:var(--mono);font-size:10px;letter-spacing:.06em;text-align:center;cursor:pointer;color:var(--muted);border:none;background:transparent;border-bottom:2px solid transparent;transition:all .15s;}
+.tab.active{color:var(--accent);border-bottom-color:var(--accent);}
+.tab-content{flex:1;overflow-y:auto;padding:10px;display:none;flex-direction:column;gap:8px;}
+.tab-content.active{display:flex;}
+.section{background:var(--panel);border:1px solid var(--border);border-radius:6px;padding:9px 11px;}
+.stitle{font-family:var(--mono);font-size:9px;color:var(--accent);letter-spacing:.12em;text-transform:uppercase;margin-bottom:8px;}
+.stitle.green{color:var(--green);}
+
+/* ── CONTROLS ── */
+.ctrl{display:flex;align-items:center;gap:6px;margin-bottom:5px;}
+.ctrl:last-child{margin-bottom:0;}
+.ctrl label{font-size:11px;color:white;min-width:105px;flex-shrink:0;line-height:1.2;}
+
+.ctrl input[type=range]{flex:1;height:3px;-webkit-appearance:none;background:var(--border2);border-radius:2px;outline:none;cursor:pointer;}
+.ctrl input[type=range]::-webkit-slider-thumb{-webkit-appearance:none;width:12px;height:12px;border-radius:50%;background:var(--accent);cursor:pointer;}
+.ctrl input[type=range].green-thumb::-webkit-slider-thumb{background:var(--green);}
+.ctrl input[type=range].yellow-thumb::-webkit-slider-thumb{background:var(--yellow);}
+.val{font-family:var(--mono);font-size:10px;color:var(--text);min-width:30px;text-align:right;}
+.divider{height:1px;background:var(--border);margin:4px 0;}
+.sub{font-size:10px;color:var(--muted);font-family:var(--mono);letter-spacing:.05em;margin-bottom:4px;margin-top:6px;}
+
+/* ── CENTER ── */
+.center{flex:1;display:flex;flex-direction:column;align-items:center;justify-content:center;}
+canvas{border-radius:6px;display:block;}
+.canvas-info{margin-top:6px;font-family:var(--mono);font-size:10px;color:var(--muted);}
+
+::-webkit-scrollbar{width:3px;}
+::-webkit-scrollbar-thumb{background:var(--border2);border-radius:2px;}
+header{flex-wrap:wrap;gap:6px 10px}
+.center{min-width:0;min-height:0;padding:12px;overflow:auto}
+.center canvas{max-width:100%;height:auto;flex-shrink:0}
+.center .modes{display:flex;flex-wrap:wrap;gap:10px 18px;justify-content:center;margin:14px 0;font:11px var(--mono);color:var(--text)}
+.modes label{display:flex;align-items:center;gap:6px;cursor:pointer}
+.modes input{accent-color:var(--accent)}
+.canvas-info{text-align:center;line-height:1.5;color:#a6a6bb}
+.tag,header h1,.sub{color:#aaaabe}
+.stitle:not(.green),.tab.active,header h1 span{color:#a397ff}
+.ctrl input[type=range]{min-width:30px}
+.ctrl label{min-width:118px}
+input[type=range]:focus-visible{outline:2px solid #c9c4ff;outline-offset:4px}
+#fc.split{border-radius:0}
+@media (max-width:1150px){
+  .side{width:30%}
+  .ctrl label{min-width:98px}
+}
+@media (max-width:900px){
+  body{height:auto;overflow:auto}
+  .main{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));overflow:visible}
+  .side{width:auto;overflow:visible}
+  .center{grid-area:1/1/2/3;background:var(--bg);position:sticky;top:0;z-index:2;padding:6px}
+  .center canvas{max-height:34vh;object-fit:contain}
+  .center .modes{margin:5px 0}
+}
+@media (max-width:600px){
+  .main{display:flex;flex-direction:column}
+  .center{order:-1}
+}
+</style>
+</head>
+<body>
+<header>
+  <h1>robot <span>face</span> v2.1 — bézier</h1>
+  <span class="tag">480×320</span>
+  <span class="tag">référence + incréments</span>
+  <button class="tag" type="button" onclick="saveSliderSettings()">sauvegarder paramètres</button>
+  <button class="tag" type="button" onclick="loadSliderSettings()">relire paramètres</button>
+  <button class="tag" type="button" onclick="saveSliderSettingsToJsonFile()">sauver JSON</button>
+  <button class="tag" type="button" onclick="chooseSliderSettingsJsonFile()">relire JSON</button>
+  <button class="tag" type="button" onclick="exportAda()" title="Exporter la référence, les couleurs et les variations des curseurs">export Ada 83</button>
+  <input id="settingsJsonFile" type="file" accept="application/json,.json" style="display:none" onchange="loadSliderSettingsFromJsonFile(this)">
+  <span class="tag" id="saveStatus">non sauvegardé</span>
+</header>
+<div class="main">
+
+<!-- ══ GAUCHE : référence ══ -->
+<div class="side left">
+  <div class="tabs">
+    <button class="tab active" onclick="switchTab('left',0,this)">VISAGE &amp; YEUX</button>
+  </div>
+
+  <!-- Onglet 0 : visage yeux -->
+
+  <div class="tab-content active" id="ltab0">
+
+    <div class="section">
+      <div class="stitle green">CONTOUR VISAGE</div>
+      <div class="ctrl"><label>Tempe X</label><input type="range" id="r_temp_x" min="80" max="240" value="209" step="1"><span class="val" id="r_temp_x_v">209</span></div>
+      <div class="ctrl"><label>Tempe Y</label><input type="range" id="r_temp_y" min="40" max="200" value="69" step="1"><span class="val" id="r_temp_y_v">69</span></div>
+      <div class="divider"></div>
+      <div class="sub">Tangente temporale - arc front</div>
+      <div class="ctrl"><label>Utg dx</label><input type="range" id="r_front_tg_dx" min="0" max="128" value="35" step="1"><span class="val" id="r_front_tg_dx_v">35</span></div>
+      <div class="ctrl"><label>Utg dy</label><input type="range" id="r_front_tg_dy" min="0" max="128" value="128" step="1"><span class="val" id="r_front_tg_dy_v">128</span></div>
+      <div class="sub">Tangente temporale - arc menton</div>
+      <div class="ctrl"><label>Dtg dx</label><input type="range" id="r_menton_tg_dx" min="0" max="128" value="64" step="1"><span class="val" id="r_menton_tg_dx_v">64</span></div>
+      <div class="ctrl"><label>Dtg dy</label><input type="range" id="r_menton_tg_dy" min="0" max="128" value="125" step="1"><span class="val" id="r_menton_tg_dy_v">125</span></div>
+      <div class="ctrl"><label>Couleur peau</label>
+        <div id="bgColors" style="display:flex;gap:4px;flex-wrap:wrap;flex:1"></div>
+      </div>
+    </div>
+
+    <div class="section">
+      <div class="stitle green">YEUX (symétrique)</div>
+      <div class="ctrl"><label>Exo X</label><input type="range" id="r_exo_x" min="40" max="160" value="100" step="1"><span class="val" id="r_exo_x_v">100</span></div>
+      <div class="ctrl"><label>Endo X</label><input type="range" id="r_endo_x" min="10" max="100" value="48" step="1"><span class="val" id="r_endo_x_v">48</span></div>
+      <div class="ctrl"><label>Oeil Y</label><input type="range" id="r_eye_y" min="60" max="180" value="130" step="1"><span class="val" id="r_eye_y_v">130</span></div>
+      <div class="ctrl"><label>Inclinaison Δ</label><input type="range" class="green-thumb" id="d_eye_cant" min="-15" max="15" value="0" step="1"><span class="val" id="d_eye_cant_v">0</span></div>
+      <div class="divider"></div>
+
+  <!-- CONTOUR OEIL -->
+
+      <div class="sub">Tangentes Exocanthus (dérivées)</div>
+      <div class="ctrl"><label>Exo Utg dx</label><input type="range" id="r_exo_utg_dx" min="0" max="128" value="18" step="1"><span class="val" id="r_exo_utg_dx_v">18</span></div>
+      <div class="ctrl"><label>Exo Utg dy</label><input type="range" id="r_exo_utg_dy" min="-128" max="128" value="90" step="1"><span class="val" id="r_exo_utg_dy_v">90</span></div>
+      <div class="ctrl"><label>Exo Dtg dx</label><input type="range" id="r_exo_dtg_dx" min="0" max="128" value="18" step="1"><span class="val" id="r_exo_dtg_dx_v">18</span></div>
+      <div class="ctrl"><label>Exo Dtg dy</label><input type="range" id="r_exo_dtg_dy" min="-128" max="128" value="8" step="1"><span class="val" id="r_exo_dtg_dy_v">8</span></div>
+      <div class="sub">Tangentes Endocanthus</div>
+      <div class="ctrl"><label>Endo Utg dx</label><input type="range" id="r_endo_utg_dx" min="0" max="128" value="18" step="1"><span class="val" id="r_endo_utg_dx_v">18</span></div>
+      <div class="ctrl"><label>Endo Utg dy</label><input type="range" id="r_endo_utg_dy" min="-128" max="128" value="-8" step="1"><span class="val" id="r_endo_utg_dy_v">-8</span></div>
+      <div class="ctrl"><label>Endo Dtg dx</label><input type="range" id="r_endo_dtg_dx" min="0" max="128" value="18" step="1"><span class="val" id="r_endo_dtg_dx_v">18</span></div>
+      <div class="ctrl"><label>Endo Dtg dy</label><input type="range" id="r_endo_dtg_dy" min="-128" max="128" value="44" step="1"><span class="val" id="r_endo_dtg_dy_v">44</span></div>
+    </div>
+
+    <div class="section">
+      <div class="stitle green">OCULAIRE</div>
+      <div class="ctrl"><label>Rayon iris</label><input type="range" id="r_iris_r" min="5" max="35" value="16" step="1"><span class="val" id="r_iris_r_v">16</span></div>
+      <div class="ctrl"><label>Couleur iris</label>
+        <div id="irisColors" style="display:flex;gap:4px;flex-wrap:wrap;flex:1"></div>
+      </div>
+      <div class="ctrl"><label>Rayon pupille</label><input type="range" id="r_pupil_r" min="2" max="30" value="9" step="1"><span class="val" id="r_pupil_r_v">9</span></div>
+      <div class="ctrl"><label>Anneau iris</label><input type="range" id="r_ring" min="0" max="8" value="3" step="1"><span class="val" id="r_ring_v">3</span></div>
+      <div class="ctrl"><label>Reflet</label><input type="range" id="r_reflet" min="0" max="100" value="70" step="1"><span class="val" id="r_reflet_v">70</span></div>
+      <div class="divider"></div>
+
+      <div class="stitle blue">mouvement REGARD</div>
+      <div class="ctrl"><label>Pupille X Δ</label><input type="range" class="green-thumb" id="d_pupil_x" min="-14" max="14" value="0" step="1"><span class="val" id="d_pupil_x_v">0</span></div>
+      <div class="ctrl"><label>Pupille Y Δ</label><input type="range" class="green-thumb" id="d_pupil_y" min="-10" max="10" value="0" step="1"><span class="val" id="d_pupil_y_v">0</span></div>
+      <div class="stitle blue">PUPILLE</div>
+      <div class="ctrl"><label>Rayon Δ</label><input type="range" class="green-thumb" id="d_pupil_r" min="-8" max="8" value="0" step="1"><span class="val" id="d_pupil_r_v">0</span></div>
+
+    </div>
+
+  </div>
+
+</div>
+
+<!-- ══ CENTRE ══ -->
+<div class="center">
+  <canvas id="fc" width="480" height="320"></canvas>
+  <div class="canvas-info" id="canvasInfo">480 × 320 — Bézier cubiques</div>
+  <div class="modes">
+    <label title="Masquer temporairement les variations sans changer leurs valeurs"><input type="checkbox" id="referenceOnly" onchange="drawFace()">Référence seule (Δ = 0)</label>
+    <label title="Deux dalles portrait, écart illustratif de 16 pixels"><input type="checkbox" id="dual" onchange="drawFace()">Deux écrans TFT</label>
+  </div>
+</div>
+
+<!-- ══ DROITE : incréments expression ══ -->
+<div class="side right">
+  <div class="tabs">
+    <button class="tab active" onclick="switchTab('right',0,this)">SOURCILS - BOUCHE</button>
+  </div>
+
+  <div class="tab-content active" id="rtab0">
+
+    <div class="section">
+
+  <!-- CONTOUR SOURCIL -->
+
+      <div class="stitle green">CONTOUR SOURCILS (symétrique)</div>
+      <div class="ctrl"><label>Ext X</label><input type="range" id="r_bext_x" min="40" max="160" value="104" step="1"><span class="val" id="r_bext_x_v">104</span></div>
+      <div class="ctrl"><label>Int X</label><input type="range" id="r_bint_x" min="10" max="100" value="44" step="1"><span class="val" id="r_bint_x_v">44</span></div>
+      <div class="ctrl"><label>Sourcil Y</label><input type="range" id="r_brow_y" min="40" max="140" value="100" step="1"><span class="val" id="r_brow_y_v">100</span></div>
+      <div class="divider"></div>
+
+      <div class="sub">Tangentes Ext (bande)</div>
+      <div class="ctrl"><label>Ext Utg dx</label><input type="range" id="r_bext_utg_dx" min="0" max="128" value="0" step="1"><span class="val" id="r_bext_utg_dx_v">0</span></div>
+      <div class="ctrl"><label>Ext Utg dy</label><input type="range" id="r_bext_utg_dy" min="-128" max="128" value="58" step="1"><span class="val" id="r_bext_utg_dy_v">58</span></div>
+      <div class="ctrl"><label>Ext Dtg dx</label><input type="range" id="r_bext_dtg_dx" min="0" max="128" value="70" step="1"><span class="val" id="r_bext_dtg_dx_v">70</span></div>
+      <div class="ctrl"><label>Ext Dtg dy</label><input type="range" id="r_bext_dtg_dy" min="-128" max="128" value="5" step="1"><span class="val" id="r_bext_dtg_dy_v">5</span></div>
+
+      <div class="sub">Tangentes Int (bande)</div>
+      <div class="ctrl"><label>Int Utg dx</label><input type="range" id="r_bint_utg_dx" min="0" max="128" value="20" step="1"><span class="val" id="r_bint_utg_dx_v">20</span></div>
+      <div class="ctrl"><label>Int Utg dy</label><input type="range" id="r_bint_utg_dy" min="-128" max="128" value="-5" step="1"><span class="val" id="r_bint_utg_dy_v">-5</span></div>
+      <div class="ctrl"><label>Int Dtg dx</label><input type="range" id="r_bint_dtg_dx" min="0" max="128" value="20" step="1"><span class="val" id="r_bint_dtg_dx_v">20</span></div>
+      <div class="ctrl"><label>Int Dtg dy</label><input type="range" id="r_bint_dtg_dy" min="-128" max="128" value="5" step="1"><span class="val" id="r_bint_dtg_dy_v">5</span></div>
+
+      <div class="sub">Inclinaison symétrique</div>
+      <div class="ctrl"><label>Angle Δ</label><input type="range" class="green-thumb" id="d_brow_ang" min="-25" max="25" value="-6" step="1"><span class="val" id="d_brow_ang_v">-6</span></div>
+
+      <div class="ctrl"><label>Couleur sourcils</label>
+        <div id="browColors" style="display:flex;gap:4px;flex-wrap:wrap;flex:1"></div>
+      </div>
+
+    </div>
+
+    <div class="section">
+
+  <!-- BOUCHE -->
+
+      <div class="stitle green">BOUCHE</div>
+      <div class="ctrl"><label>Cheilion X</label><input type="range" id="r_cheil_x" min="20" max="128" value="62" step="1"><span class="val" id="r_cheil_x_v">62</span></div>
+      <div class="ctrl"><label>Cheilion Y</label><input type="range" id="r_cheil_y" min="140" max="255" value="196" step="1"><span class="val" id="r_cheil_y_v">196</span></div>
+      <div class="ctrl"><label>Labial Sup Y</label><input type="range" id="r_lsup_y" min="0" max="320" value="182" step="1"><span class="val" id="r_lsup_y_v">182</span></div>
+      <div class="ctrl"><label>Labial Inf Y</label><input type="range" id="r_linf_y" min="0" max="320" value="212" step="1"><span class="val" id="r_linf_y_v">212</span></div>
+      <div class="divider"></div>
+
+      <div class="sub">Tangentes Cheilion</div>
+      <div class="ctrl"><label>Cheil Utg dx</label><input type="range" id="r_cheil_utg_dx" min="0" max="128" value="20" step="1"><span class="val" id="r_cheil_utg_dx_v">20</span></div>
+      <div class="ctrl"><label>Cheil Utg dy</label><input type="range" id="r_cheil_utg_dy" min="-128" max="128" value="-8" step="1"><span class="val" id="r_cheil_utg_dy_v">-8</span></div>
+      <div class="ctrl"><label>Cheil Dtg dx</label><input type="range" id="r_cheil_dtg_dx" min="0" max="128" value="20" step="1"><span class="val" id="r_cheil_dtg_dx_v">20</span></div>
+      <div class="ctrl"><label>Cheil Dtg dy</label><input type="range" id="r_cheil_dtg_dy" min="-128" max="128" value="8" step="1"><span class="val" id="r_cheil_dtg_dy_v">8</span></div>
+      <div class="sub">Tangentes labiales · angle et tension</div>
+      <div class="ctrl"><label>Labial Sup angle°</label><input type="range" id="r_lsup_ang" min="-15" max="15" value="0" step="1"><span class="val" id="r_lsup_ang_v">0</span></div>
+      <div class="ctrl" title="Composante horizontale de la tangente, en % de Cheilion X. Ancien tracé à 55 %."><label for="r_lsup_tension">Tension sup. (%)</label><input type="range" id="r_lsup_tension" min="1" max="200" value="55" step="1"><span class="val" id="r_lsup_tension_v">55</span></div>
+      <div class="ctrl"><label>Labial Inf angle°</label><input type="range" id="r_linf_ang" min="-15" max="15" value="0" step="1"><span class="val" id="r_linf_ang_v">0</span></div>
+      <div class="ctrl" title="Composante horizontale de la tangente, en % de Cheilion X. Ancien tracé à 55 %."><label for="r_linf_tension">Tension inf. (%)</label><input type="range" id="r_linf_tension" min="1" max="200" value="120" step="1"><span class="val" id="r_linf_tension_v">120</span></div>
+
+      <div class="sub" style="margin:8px 0 12px;line-height:1.5">100 % = Cheilion X · ancien tracé à 55 %</div>
+  <!-- BOUCHE DELTA -->
+      <div class="stitle blue">mouvement BOUCHE</div>
+      <div class="ctrl"><label>Lèvre sup Y Δ</label><input type="range" class="green-thumb" id="d_lsup_y" min="-128" max="128" value="66" step="1"><span class="val" id="d_lsup_y_v">66</span></div>
+      <div class="ctrl"><label>Lèvre inf Y Δ</label><input type="range" class="green-thumb" id="d_linf_y" min="-128" max="128" value="102" step="1"><span class="val" id="d_linf_y_v">102</span></div>
+      <div class="ctrl"><label>Courbure Δ</label><input type="range" class="green-thumb" id="d_mouth_curve" min="-30" max="30" value="0" step="1"><span class="val" id="d_mouth_curve_v">0</span></div>
+
+      <div class="ctrl"><label>Couleur bouche</label>
+        <div id="mouthColors" style="display:flex;gap:4px;flex-wrap:wrap;flex:1"></div>
+      </div>
+
+    </div>
+  </div>
+
+</div>
+</div><!-- .main -->
+
+<script>
+const canvas = document.getElementById('fc');
+const ctx    = canvas.getContext('2d');
+const W = 480, H = 320, CX = W/2, CY = H/2;
+
+/* ══ STATE ══ */
+let R = {}; // référence
+let D = {}; // deltas
+
+const irisPalette = ['#7fa6c2', '#52799b', '#7aa071', '#4f7f64', '#a17a42', '#7a5635', '#5a3a25', '#33271f'];
+//const irisPalette = ['#6f8fa6', '#4f6f8f', '#6f8f7a', '#4f7560', '#8a6f45', '#6b4a2f', '#4a3424', '#2f2a24'];
+
+const bgPalette = ['#f2d6c2', '#e4b99b', '#cc9672', '#ad7454', '#8f5a3e', '#70442f', '#543120', '#342016'];
+//const bgPalette = ['#f6d8c3', '#eec3a3', '#dca47f', '#c6865f', '#a96a4c', '#8a4f36', '#633724', '#3f2418'];
+
+const mouthPalette = ['#c28b82', '#ad736b', '#c94f56', '#b9434d', '#a63847', '#922f40', '#7d2a3a', '#6b2635'];
+//const mouthPalette = ['#c28b82', '#ad736b', '#965d57', '#a84f5f', '#9b3f55', '#8a3048', '#7a2b3d', '#6b2635'];
+//const mouthPalette = ['#c28b82', '#ad736b', '#965d57', '#7f4844', '#683936', '#522d2b', '#3b2221', '#251616'];
+
+const browPalette = ['#c9a36b', '#9b7249', '#705035', '#513826', '#35251d', '#211916', '#141211', '#050505'];
+//const browPalette = ['#d8b27a', '#b58a5a', '#8a6240', '#6b4630', '#4a3022', '#2f211a', '#1c1714', '#0b0a09'];
+
+let irisColor = irisPalette[0];
+let bgColor   = bgPalette[0];
+let mouthColor = mouthPalette[0];
+let browColor   = browPalette[0];
+
+/* ══ TABS ══ */
+function switchTab(side, idx, btn) {
+  const prefix = side === 'left' ? 'ltab' : 'rtab';
+  document.querySelectorAll('#' + prefix + '0, #' + prefix + '1')
+    .forEach(el => el.classList.remove('active'));
+  document.getElementById(prefix + idx).classList.add('active');
+  btn.closest('.tabs').querySelectorAll('.tab').forEach(b => b.classList.remove('active'));
+  btn.classList.add('active');
+}
+
+/* ══ CONTROLS ══ */
+function wire(id, obj, key, isFloat) {
+  const el  = document.getElementById(id);
+  const vEl = document.getElementById(id + '_v');
+  obj[key]  = isFloat ? parseFloat(el.value) : parseInt(el.value);
+  el.addEventListener('input', () => {
+    const v = isFloat ? parseFloat(el.value) : parseInt(el.value);
+    obj[key] = v;
+    if (vEl) vEl.textContent = isFloat ? v.toFixed(2) : v;
+    drawFace();
+  });
+}
+
+// Référence
+//wire('r_exo_x','',0); // dummy — on va tout câbler proprement
+const refIds = [
+  ['r_exo_x',R,'exo_x'],['r_endo_x',R,'endo_x'],['r_eye_y',R,'eye_y'],
+  ['r_exo_utg_dx',R,'exo_utg_dx'],['r_exo_utg_dy',R,'exo_utg_dy'],
+  ['r_exo_dtg_dx',R,'exo_dtg_dx'],['r_exo_dtg_dy',R,'exo_dtg_dy'],
+  ['r_endo_utg_dx',R,'endo_utg_dx'],['r_endo_utg_dy',R,'endo_utg_dy'],
+  ['r_endo_dtg_dx',R,'endo_dtg_dx'],['r_endo_dtg_dy',R,'endo_dtg_dy'],
+  ['r_bext_x',R,'bext_x'],['r_bint_x',R,'bint_x'],['r_brow_y',R,'brow_y'],
+  ['r_bext_utg_dx',R,'bext_utg_dx'],['r_bext_utg_dy',R,'bext_utg_dy'],
+  ['r_bext_dtg_dx',R,'bext_dtg_dx'],['r_bext_dtg_dy',R,'bext_dtg_dy'],
+  ['r_bint_utg_dx',R,'bint_utg_dx'],['r_bint_utg_dy',R,'bint_utg_dy'],
+  ['r_bint_dtg_dx',R,'bint_dtg_dx'],['r_bint_dtg_dy',R,'bint_dtg_dy'],
+  ['r_cheil_x',R,'cheil_x'],['r_cheil_y',R,'cheil_y'],
+  ['r_lsup_y',R,'lsup_y'],['r_linf_y',R,'linf_y'],
+  ['r_cheil_utg_dx',R,'cheil_utg_dx'],['r_cheil_utg_dy',R,'cheil_utg_dy'],
+  ['r_cheil_dtg_dx',R,'cheil_dtg_dx'],['r_cheil_dtg_dy',R,'cheil_dtg_dy'],
+  ['r_lsup_ang',R,'lsup_ang'],['r_linf_ang',R,'linf_ang'],
+  ['r_lsup_tension',R,'lsup_tension'],['r_linf_tension',R,'linf_tension'],
+  ['r_temp_x',R,'temp_x'],['r_temp_y',R,'temp_y'],
+  ['r_front_tg_dx',R,'front_tg_dx'],['r_front_tg_dy',R,'front_tg_dy'],
+  ['r_menton_tg_dx',R,'menton_tg_dx'],['r_menton_tg_dy',R,'menton_tg_dy'],
+  ['r_iris_r',R,'iris_r'],['r_pupil_r',R,'pupil_r'],
+  ['r_ring',R,'ring'],['r_reflet',R,'reflet'],
+];
+const deltaIds = [
+  ['d_brow_ang',D,'brow_ang'],
+  ['d_eye_cant',D,'eye_cant'],
+  ['d_lsup_y',D,'lsup_y'],['d_linf_y',D,'linf_y'],['d_mouth_curve',D,'mouth_curve'],
+  ['d_pupil_x',D,'pupil_x'],['d_pupil_y',D,'pupil_y'],['d_pupil_r',D,'pupil_r'],
+];
+
+function wireAll(list) {
+  list.forEach(args => {
+    const [id, obj, key, isFloat] = args;
+    const el  = document.getElementById(id);
+    const vEl = document.getElementById(id + '_v');
+    if (!el) return;
+    const label = el.parentElement?.querySelector('label');
+    if (label) label.htmlFor = id;
+    obj[key] = isFloat ? parseFloat(el.value) : parseInt(el.value);
+    el.addEventListener('input', () => {
+      const v = isFloat ? parseFloat(el.value) : parseInt(el.value);
+      obj[key] = v;
+      if (vEl) vEl.textContent = isFloat ? v.toFixed(1) : v;
+      drawFace();
+    });
+  });
+}
+wireAll(refIds);
+wireAll(deltaIds);
+
+/* ══ SWATCHES ══ */
+function buildSwatches(cid, palette, getCurrent, setCurrent) {
+  const cont = document.getElementById(cid);
+  palette.forEach(hex => {
+    const sw = document.createElement('div');
+    sw.dataset.color = hex;
+    sw.style.cssText = `width:16px;height:16px;border-radius:50%;background:${hex};cursor:pointer;border:2px solid ${getCurrent()===hex?'#fff':'transparent'};flex-shrink:0;transition:transform .1s`;
+    sw.addEventListener('click', () => {
+      setCurrent(hex);
+      updateSwatchSelection(cid, hex);
+      drawFace();
+    });
+    cont.appendChild(sw);
+  });
+}
+
+function updateSwatchSelection(cid, hex) {
+  const cont = document.getElementById(cid);
+  if (!cont) return;
+  cont.querySelectorAll('div').forEach(sw => {
+    sw.style.borderColor = sw.dataset.color === hex ? '#fff' : 'transparent';
+  });
+}
+
+function setFaceColor(name, hex) {
+  if (typeof hex !== 'string' || !/^#[0-9a-fA-F]{6}$/.test(hex)) return false;
+
+  switch (name) {
+    case 'iris':
+      irisColor = hex;
+      updateSwatchSelection('irisColors', hex);
+      return true;
+    case 'background':
+      bgColor = hex;
+      updateSwatchSelection('bgColors', hex);
+      return true;
+    case 'mouth':
+      mouthColor = hex;
+      updateSwatchSelection('mouthColors', hex);
+      return true;
+    case 'brow':
+      browColor = hex;
+      updateSwatchSelection('browColors', hex);
+      return true;
+    default:
+      return false;
+  }
+}
+
+function collectFaceColors() {
+  return {
+    iris: irisColor,
+    background: bgColor,
+    mouth: mouthColor,
+    brow: browColor
+  };
+}
+
+function applyFaceColors(colors) {
+  if (!colors) return;
+  setFaceColor('iris', colors.iris);
+  setFaceColor('background', colors.background);
+  setFaceColor('mouth', colors.mouth);
+  setFaceColor('brow', colors.brow);
+}
+
+buildSwatches('irisColors', irisPalette, ()=>irisColor, v=>{ irisColor=v; });
+buildSwatches('bgColors',   bgPalette,   ()=>bgColor,   v=>{ bgColor=v; });
+buildSwatches('mouthColors', mouthPalette, ()=>mouthColor, v=>{ mouthColor=v; });
+buildSwatches('browColors',  browPalette,   ()=>browColor,   v=>{ browColor=v; });
+
+/* ══ SAUVEGARDE / RELECTURE DES CURSEURS ══ */
+const sliderStorageKey = 'robotFaceGenerator.v2.sliderSettings';
+
+function setSaveStatus(txt) {
+  const el = document.getElementById('saveStatus');
+  if (el) el.textContent = txt;
+}
+
+function collectSliderSettings() {
+  const values = {};
+  document.querySelectorAll('input[type=range][id]').forEach(el => {
+    values[el.id] = el.value;
+  });
+  return {
+    version: 2,
+    savedAt: new Date().toISOString(),
+    values,
+    colors: collectFaceColors()
+  };
+}
+
+function saveSliderSettings() {
+  const data = collectSliderSettings();
+  try {
+    localStorage.setItem(sliderStorageKey, JSON.stringify(data));
+    setSaveStatus('sauvegardé');
+  } catch {
+    setSaveStatus('stockage indisponible · utiliser JSON');
+  }
+}
+
+function applySliderSettingsData(data) {
+  if (!data || !data.values || typeof data.values !== 'object' || Array.isArray(data.values)) {
+    setSaveStatus('sauvegarde invalide');
+    return false;
+  }
+
+  // Les anciens fichiers v2 utilisaient deux coefficients fixes de 0,55.
+  const values = {r_lsup_tension:55, r_linf_tension:55, ...data.values};
+  for (const [id, obj, key] of [...refIds, ...deltaIds]) {
+    if (!Object.prototype.hasOwnProperty.call(values, id)) continue;
+    const value = Number(values[id]);
+    if (!Number.isFinite(value)) continue;
+    const el = document.getElementById(id);
+    el.value = value; // le navigateur borne et arrondit selon le curseur
+    obj[key] = Number(el.value);
+    document.getElementById(id + '_v').textContent = el.value;
+  }
+
+  // Compatibilité ascendante : les anciens JSON sans champ "colors"
+  // restent relisibles ; les nouveaux restaurent aussi les couleurs.
+  applyFaceColors(data.colors);
+
+  drawFace();
+  return true;
+}
+
+function loadSliderSettings() {
+  let raw;
+  try {
+    raw = localStorage.getItem(sliderStorageKey);
+  } catch {
+    setSaveStatus('stockage indisponible · utiliser JSON');
+    return;
+  }
+  if (!raw) {
+    setSaveStatus('aucune sauvegarde');
+    return;
+  }
+
+  let data;
+  try {
+    data = JSON.parse(raw);
+  } catch (e) {
+    setSaveStatus('sauvegarde illisible');
+    return;
+  }
+
+  if (applySliderSettingsData(data)) setSaveStatus('relu');
+}
+
+function defaultSettingsJsonName() {
+  const d = new Date();
+  const pad = n => String(n).padStart(2, '0');
+  return 'robot_face_params_' +
+    d.getFullYear() + pad(d.getMonth()+1) + pad(d.getDate()) + '_' +
+    pad(d.getHours()) + pad(d.getMinutes()) + pad(d.getSeconds()) + '.json';
+}
+
+async function saveSliderSettingsToJsonFile() {
+  const data = collectSliderSettings();
+  const json = JSON.stringify(data, null, 2);
+  const blob = new Blob([json], {type:'application/json'});
+  const name = defaultSettingsJsonName();
+
+  if (window.showSaveFilePicker) {
+    try {
+      const handle = await window.showSaveFilePicker({
+        suggestedName: name,
+        types: [{
+          description: 'Paramètres Robot Face JSON',
+          accept: {'application/json': ['.json']}
+        }]
+      });
+      const writable = await handle.createWritable();
+      await writable.write(blob);
+      await writable.close();
+      setSaveStatus('JSON sauvegardé');
+      return;
+    } catch (e) {
+      if (e && e.name === 'AbortError') {
+        setSaveStatus('sauvegarde annulée');
+        return;
+      }
+      // Si l’API échoue, on retombe sur le téléchargement standard.
+    }
+  }
+
+  const a = document.createElement('a');
+  a.href = URL.createObjectURL(blob);
+  a.download = name;
+  document.body.appendChild(a);
+  a.click();
+  a.remove();
+  URL.revokeObjectURL(a.href);
+  setSaveStatus('JSON téléchargé');
+}
+
+function chooseSliderSettingsJsonFile() {
+  const input = document.getElementById('settingsJsonFile');
+  if (!input) return;
+  input.value = '';
+  input.click();
+}
+
+function loadSliderSettingsFromJsonFile(input) {
+  const file = input && input.files && input.files[0];
+  if (!file) return;
+
+  const reader = new FileReader();
+  reader.onload = () => {
+    let data;
+    try {
+      data = JSON.parse(reader.result);
+    } catch (e) {
+      setSaveStatus('JSON illisible');
+      return;
+    }
+
+    if (applySliderSettingsData(data)) {
+      try {
+        localStorage.setItem(sliderStorageKey, JSON.stringify(collectSliderSettings()));
+        setSaveStatus('JSON relu');
+      } catch {
+        setSaveStatus('JSON relu · stockage local indisponible');
+      }
+    }
+  };
+  reader.onerror = () => setSaveStatus('lecture JSON impossible');
+  reader.readAsText(file);
+}
+
+try {
+  if (localStorage.getItem(sliderStorageKey)) setSaveStatus('sauvegarde disponible');
+} catch {
+  setSaveStatus('stockage indisponible · utiliser JSON');
+}
+
+// Spécification autonome. Les noms des composantes suivent ceux du JSON.
+// Aucune hypothèse sur le rangement mémoire des records pour la liaison série.
+function adaSource() {
+  const fields = ids => ids.map(([id]) => {
+    const el = document.getElementById(id);
+    return '      ' + id.toUpperCase().padEnd(16) +
+           ' : INTEGER range ' + el.min + ' .. ' + el.max + ';';
+  }).join('\n');
+  const aggregate = (ids, neutral=false) => ids.map(([id,obj,key]) =>
+    '      ' + id.toUpperCase().padEnd(16) + ' => ' + (neutral ? 0 : obj[key])
+  ).join(',\n');
+  const colors = Object.entries(collectFaceColors()).map(([name,hex]) =>
+    '      ' + name.toUpperCase().padEnd(16) + ' => (' +
+      hex.slice(1).match(/../g).map(s => parseInt(s,16)).join(', ') + ')'
+  ).join(',\n');
+  return `--  e-HobbyT / Ada 83 / 480 x 320 / positive Y downwards
+--  Angles in degrees, labial tensions in percent of R_CHEIL_X.
+--  RGB components ordered red, green, blue.
+package VISAGE_PARAMETRES is
+   type REFERENCE is record
+${fields(refIds)}
+   end record;
+
+   type VARIATION is record
+${fields(deltaIds)}
+   end record;
+
+   type RGB is record
+      RED, GREEN, BLUE : INTEGER range 0 .. 255;
+   end record;
+
+   type PALETTE is record
+      IRIS, BACKGROUND, MOUTH, BROW : RGB;
+   end record;
+
+   MODELE : constant REFERENCE :=
+     (
+${aggregate(refIds)});
+
+   COULEURS : constant PALETTE :=
+     (
+${colors});
+
+   NEUTRE : constant VARIATION :=
+     (
+${aggregate(deltaIds,true)});
+
+   EXPRESSION : constant VARIATION :=
+     (
+${aggregate(deltaIds)});
+end VISAGE_PARAMETRES;
+`;
+}
+
+function exportAda() {
+  const a = document.createElement('a');
+  a.href = URL.createObjectURL(new Blob([adaSource()], {type:'text/plain'}));
+  a.download = 'visage_parametres.ads';
+  document.body.appendChild(a);
+  a.click();
+  a.remove();
+  setTimeout(() => URL.revokeObjectURL(a.href), 1000);
+  setSaveStatus('Ada exporté');
+}
+
+/* ══ BÉZIER HELPERS ══ */
+// Tracé d'un segment cubique P0→P3 avec tangentes t0 et t3 (vecteurs)
+function cubicTo( p0, t0, p3, t3 ) {
+  // Points de contrôle Bézier cubique :
+  // C1 = P0 + t0/3,  C2 = P3 - t3/3
+  ctx.bezierCurveTo(
+    p0.x + t0.x/3, p0.y + t0.y/3,
+    p3.x - t3.x/3, p3.y - t3.y/3,
+    p3.x, p3.y
+  );
+}
+
+
+/* ══ DRAW ══ */
+
+
+// Contour visage : même structure qu'un œil ou un sourcil symétrique
+// Arc front  : Tempe_G → Sommet_Front → Tempe_D  (tangentes front_tg)
+// Arc menton : Tempe_D → Menton       → Tempe_G  (tangentes menton_tg)
+// Le tout forme une courbe fermée remplie en bgColor
+function drawFaceContour() {
+  const tempL = {x: CX + R.temp_x, y: R.temp_y};  // tempe gauche visage (droite écran)
+  const tempR = {x: CX - R.temp_x, y: R.temp_y};  // tempe droite visage (gauche écran)
+
+  const tgFL = {x: -R.front_tg_dx, y: -8*R.front_tg_dy};
+  const tgMR = {x:  4*R.menton_tg_dx, y: 8*R.menton_tg_dy};
+
+  ctx.beginPath();
+
+  ctx.moveTo( tempL.x, tempL.y );
+  cubicTo( tempL, tgFL, tempR, {x: -R.front_tg_dx, y: 8*R.front_tg_dy});
+  cubicTo( tempR, tgMR, tempL, {x:  4*R.menton_tg_dx, y:  -8*R.menton_tg_dy});
+
+  ctx.closePath();
+
+  ctx.fillStyle = bgColor;
+  ctx.fill();
+  ctx.strokeStyle = 'rgba(0,0,0,0.12)';
+  ctx.lineWidth = 2;
+  ctx.stroke();
+}
+
+function drawEyes(D) {
+  // Points caractéristiques (référence, repliés symétriquement)
+  const eyeY   = R.eye_y;
+  const cant   = (D.eye_cant || 0);
+
+  // oeil GAUCHE du visage (x positif = droite sur l'écran = côté gauche du visage)
+  drawOneEye( CX + R.exo_x, eyeY + cant, CX + R.endo_x, eyeY - cant, true, D);
+  // oeil DROIT
+  drawOneEye( CX - R.exo_x, eyeY + cant, CX - R.endo_x,  eyeY - cant, false, D );
+}
+
+function drawOneEye( exoX, exoY, endoX, endoY, mirrorTg, D) {
+  // Ouverture : scale des dy des tangentes
+//  const openScale = 1 + (D.eye_open || 0);
+  const openScale = 1;
+
+  // Tangentes (côté oeil gauche, on mirrorise pour le droit)
+  const sx = mirrorTg ? 1 : -1;
+  const exo_utg = {x: -sx * R.exo_utg_dx, y: -R.exo_utg_dy * openScale};
+  const exo_dtg = {x: sx * R.exo_dtg_dx, y: -R.exo_dtg_dy * openScale};
+
+  const endo_utg= {x: sx * R.endo_utg_dx,y: -R.endo_utg_dy * openScale};
+  const endo_dtg= {x: -sx * R.endo_dtg_dx,y: -R.endo_dtg_dy * openScale};
+
+  const exo  = {x: exoX,  y: exoY};
+  const endo = {x: endoX, y: endoY};
+
+  // Bord supérieur : exo → endo avec tangentes Utg
+  // Bord inférieur : endo → exo avec tangentes Dtg (sens inverse pour fermer)
+  ctx.save();
+
+  // Tracé de la forme oeil (contour fermé pour clip)
+  ctx.beginPath();
+
+  ctx.moveTo(exo.x, exo.y);
+  cubicTo( exo, exo_utg, endo, {x:-endo_utg.x, y:-endo_utg.y});
+  cubicTo( endo, {x:-endo_dtg.x, y:-endo_dtg.y}, exo, exo_dtg);
+
+  ctx.closePath();
+
+  // Remplir blanc (sclérotique)
+  ctx.fillStyle = 'white';
+  ctx.fill();
+  ctx.clip();
+
+
+  // Iris + pupille
+  const cx = (exoX + endoX) / 2 + (D.pupil_x || 0);
+  const cy = (exoY + endoY) / 2 + (D.pupil_y || 0);
+  const irisR  = R.iris_r;
+  const pupilR = Math.max(1, R.pupil_r + (D.pupil_r || 0));
+  const ring   = R.ring;
+
+  // iris
+  ctx.beginPath();
+  ctx.arc(cx, cy, irisR, 0, Math.PI*2);
+  ctx.fillStyle = irisColor;
+  ctx.fill();
+
+  // anneau
+  if (ring > 0) {
+    ctx.beginPath();
+    ctx.arc(cx, cy, irisR, 0, Math.PI*2);
+    ctx.strokeStyle = 'rgba(0,0,0,0.55)';
+    ctx.lineWidth = ring;
+    ctx.stroke();
+  }
+
+  // pupille
+  ctx.beginPath();
+  ctx.arc(cx, cy, pupilR, 0, Math.PI*2);
+  ctx.fillStyle = '#080808';
+  ctx.fill();
+
+  // reflet
+  if (R.reflet > 0) {
+    const a = R.reflet / 100;
+    ctx.beginPath();
+    ctx.arc(cx - irisR*0.28, cy - irisR*0.30, Math.max(2, irisR*0.20), 0, Math.PI*2);
+    ctx.fillStyle = `rgba(255,255,255,${a*0.88})`;
+    ctx.fill();
+  }
+
+  ctx.restore();
+
+  // Contour de l'œil (par-dessus)
+  ctx.beginPath();
+
+  ctx.moveTo(exo.x, exo.y);
+  cubicTo(exo, exo_utg, endo, {x:-endo_utg.x, y:-endo_utg.y});
+  cubicTo(endo, {x:-endo_dtg.x, y:-endo_dtg.y}, exo, exo_dtg);
+
+  ctx.closePath();
+
+  ctx.strokeStyle = 'rgba(64,64,64,0.55)';
+  ctx.lineWidth = 1.5;
+  ctx.stroke();
+}
+
+function drawBrows(D) {
+  const dy   = D.brow_y   || 0;
+  const dang = D.brow_ang || 0;
+  const span = R.bext_x - R.bint_x;
+  const dY   = Math.tan(dang * Math.PI / 180) * span / 2;
+
+  // Sourcil GAUCHE du visage : Ext à droite écran, Int vers le centre
+  drawOneBrow(
+    CX + R.bext_x, R.brow_y + dy + dY,   // ext
+    CX + R.bint_x, R.brow_y + dy - dY,   // int
+    true                                   // mirrorTg
+  );
+  // Sourcil DROIT du visage : Ext à gauche écran, Int vers le centre
+  drawOneBrow(
+    CX - R.bext_x, R.brow_y + dy + dY,   // ext
+    CX - R.bint_x, R.brow_y + dy - dY,   // int
+    false                                  // mirrorTg
+  );
+}
+
+// Même structure que drawOneEye :
+// courbe fermée deux segments cubiques ext→int (bord Utg) puis int→ext (bord Dtg)
+// ext = extrémité temporale (loin du centre), int = extrémité nasale (près du centre)
+function drawOneBrow(extX, extY, intX, intY, mirrorTg) {
+  const sx = mirrorTg ? 1 : -1;
+
+  // Tangentes : sx oriente le dx selon le côté (gauche/droit visage)
+  // Utg = bord supérieur, Dtg = bord inférieur
+  const ext_utg = {x:  -sx * R.bext_utg_dx, y: -R.bext_utg_dy};
+  const ext_dtg = {x:  sx * R.bext_dtg_dx, y: -R.bext_dtg_dy};
+  const int_utg = {x: sx * R.bint_utg_dx, y: -R.bint_utg_dy};
+  const int_dtg = {x: -sx * R.bint_dtg_dx, y: -R.bint_dtg_dy};
+
+  const ext = {x: extX, y: extY};
+  const int = {x: intX, y: intY};
+
+  // Bord supérieur : ext → int avec Utg (même logique que œil bord sup)
+  // Bord inférieur : int → ext avec Dtg (sens inverse, même logique que œil bord inf)
+  ctx.beginPath();
+  ctx.moveTo(ext.x, ext.y);
+  cubicTo(ext, ext_utg, int, {x: -int_utg.x, y: -int_utg.y});
+  cubicTo(int, {x: -int_dtg.x, y: -int_dtg.y}, ext, ext_dtg);
+  ctx.closePath();
+
+  ctx.fillStyle = browColor;
+//  ctx.fillStyle = 'rgba(22,12,4,0.90)';
+  ctx.fill();
+}
+
+function shiftColor(hex, dr, dg, db) {
+  const clamp = v => Math.max(0, Math.min(255, v));
+
+  hex = hex.replace('#', '');
+
+  const r = parseInt(hex.substring(0, 2), 16);
+  const g = parseInt(hex.substring(2, 4), 16);
+  const b = parseInt(hex.substring(4, 6), 16);
+
+  const rr = clamp(r + dr).toString(16).padStart(2, '0');
+  const gg = clamp(g + dg).toString(16).padStart(2, '0');
+  const bb = clamp(b + db).toString(16).padStart(2, '0');
+
+  return '#' + rr + gg + bb;
+}
+// Rappels : X vers la droite écran (gauche visage) Y vers le bas
+// distances positives a partir de l'axe median vertical
+function drawMouth(D) {
+  const cx = CX;
+
+  // Points caractéristiques avec deltas
+  const cheilX = R.cheil_x;
+  const cheilY = R.cheil_y;
+
+  const lsupY  = R.lsup_y  + (D.lsup_y  || 0);
+  const linfY  = R.linf_y  + (D.linf_y  || 0);
+
+  const curve  = D.mouth_curve || 0;
+
+  const Lcheil = {x: cx + cheilX, y: cheilY};	// Commissure gauche visage distance cx de l'axe de symetrie
+  const Rcheil = {x: cx - cheilX, y: cheilY};	// Commissure droite visage distance cx de l'axe de symetrie
+
+  const Lsup   = {x: cx,          y: lsupY - Math.abs(curve)};
+  const Linf   = {x: cx,          y: linfY + Math.abs(curve)};
+
+  // Tangentes Labial (angle → vecteur horizontal ±)
+  const lsupA = R.lsup_ang * Math.PI / 180;
+  const linfA = R.linf_ang * Math.PI / 180;
+  // Le curseur règle |Tx|. La poignée de Bézier vaut T/3.
+  // Une même dérivée de part et d’autre de chaque point médian assure C1.
+  const supX = cheilX * (R.lsup_tension / 100);
+  const infX = cheilX * (R.linf_tension / 100);
+  const labSupTg = {x: supX, y: supX * Math.tan(lsupA)};
+  const labInfTg = {x: infX, y: infX * Math.tan(linfA)};
+
+  // Tangentes Cheilion
+  // utg_dx dy  dtg_dx dy
+  const lcheil_utg = {x: -R.cheil_utg_dx, y: -R.cheil_utg_dy};	// parametre positif vers le haut, positif vers l' interieur
+  const rcheil_utg = {x:  R.cheil_utg_dx, y: R.cheil_utg_dy};	// symetrique
+
+  const lcheil_dtg = {x: R.cheil_dtg_dx, y: -R.cheil_dtg_dy};	// parametre positif vers le bas, positif vers l' interieur
+  const rcheil_dtg = {x: R.cheil_dtg_dx, y: R.cheil_dtg_dy};	// symetrique (compte tenu du path)
+
+  // Chemin spline ferme de bouche Lèvre supérieure (Lcheil > Lsup > Rcheil > Linf)
+
+  ctx.beginPath();
+  ctx.moveTo(Lcheil.x, Lcheil.y);
+
+  cubicTo(Lcheil, lcheil_utg, Lsup, {x: -labSupTg.x, y: labSupTg.y});
+  cubicTo(Lsup,   {x: -labSupTg.x, y: labSupTg.y},   Rcheil, {x: -rcheil_utg.x, y: rcheil_utg.y});
+  cubicTo(Rcheil, rcheil_dtg, Linf, {x: labInfTg.x, y: labInfTg.y});
+  cubicTo(Linf, {x:labInfTg.x, y:labInfTg.y}, Lcheil, {x: lcheil_dtg.x, y: lcheil_dtg.y});
+
+  ctx.closePath();
+
+//  ctx.fillStyle = 'rgba(20,8,5,0.92)';
+  ctx.fillStyle = mouthColor;
+  ctx.fill();
+//  ctx.strokeStyle = mouthColor;
+ctx.strokeStyle = shiftColor(mouthColor, -20, -35, -35);
+//  ctx.strokeStyle = 'rgba(15,5,3,0.85)';
+  ctx.lineWidth = 1.8;
+  ctx.stroke();
+}
+
+function renderModel(D) {
+  drawFaceContour();
+  drawEyes(D);
+  drawBrows(D);
+  drawMouth(D);
+}
+
+// Le repère 480 × 320 reste commun aux deux dalles. La séparation
+// représente un espace mécanique sans pixels, hors de l’image utile.
+function drawFace() {
+  const split = document.getElementById('dual').checked;
+  const ref = document.getElementById('referenceOnly').checked;
+  const expression = ref ? {} : D;
+  const gap = 16, panel = 320, height = 480;
+  const w = split ? 2 * panel + gap : W, h = split ? height : H;
+  if (canvas.width !== w || canvas.height !== h) {
+    canvas.width = w;
+    canvas.height = h;
+  }
+  canvas.classList.toggle('split', split);
+  ctx.clearRect(0, 0, w, h);
+  if (!split) {
+    renderModel(expression);
+  } else {
+    const scale = 2 * panel / W;
+    const top = (height - H * scale) / 2;
+    for (let side = 0; side < 2; side++) {
+      ctx.save();
+      const x = side * (panel + gap);
+      ctx.fillStyle = '#000';
+      ctx.fillRect(x, 0, panel, height);
+      ctx.beginPath();
+      ctx.rect(x, top, panel, H * scale);
+      ctx.clip();
+      ctx.translate(side * gap, top);
+      ctx.scale(scale, scale);
+      renderModel(expression);
+      ctx.restore();
+    }
+  }
+  document.getElementById('canvasInfo').textContent =
+    (split ? '2 × 320 × 480 · écart simulé de 16 px' : '480 × 320 · Bézier cubiques') +
+    (ref ? ' · Δ masqués à l’écran uniquement' : '');
+}
+
+drawFace();
+</script>
+</body>
+</html>

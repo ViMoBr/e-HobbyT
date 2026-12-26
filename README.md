@@ -4,7 +4,7 @@
 
 Peut-on changer le moteur d’un genou, ajouter un capteur ou déplacer un tendon sans réimprimer la cuisse ? Cette question guide le projet. Le premier objectif est une jambe passive que l’on peut manipuler et instrumenter sur établi.
 
-[Note de conception](DESIGN.md) · [Premier essai PLA et TPU](doc/E01.md) · [Journal des essais](doc/essais.md)
+[Note de conception](DESIGN.md) · [Premier essai PLA et TPU](doc/E01.md) · [Journal des essais](doc/essais.md) · [Visage paramétrique](src/head/visage/)
 
 ## État initial · 0.1.0
 
