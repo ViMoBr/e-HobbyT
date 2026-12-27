@@ -1,4 +1,4 @@
-with Profil, Controle;
+with Profil, Controle, Expressions;
 package body Oeil is
    X_Iris, Y_Iris, Sens, Externe, Interne, Prunelle, Brillant : Integer;
 
@@ -7,42 +7,55 @@ package body Oeil is
       return Integer (Profil.Donnees (K));
    end V;
 
-   procedure Configurer is
+   procedure Configurer (P : Expressions.Pose) is
    begin
       Sens := 1;
       if V (1) = 1 then Sens := -1; end if;
-      X_Iris := V (3) / 2 + Sens * (V (9) - 42);
-      Y_Iris := 78 + V (10) - 30;
+      X_Iris := V (3) / 2 + Sens * P.X;
+      Y_Iris := 78 + P.Y;
       Externe := V (5) * V (5);
       Interne := V (6) * V (6);
-      Prunelle := V (7) * V (7);
+      Prunelle := P.Rayon * P.Rayon;
       Brillant := V (8) * V (8);
    end Configurer;
 
-   procedure Calculer (J, Fermeture, Avant : in Integer;
+   procedure Calculer (J : in Integer; P, Avant : in Expressions.Pose;
                        Complet : in Boolean; S : out Segment) is
       W : constant Integer := V (3);
       T : constant Integer := Controle.Bord (36, J, W);
       B : constant Integer := Controle.Bord (37, J, W);
-      H : constant Integer := T + ((B - T) * Fermeture + 50) / 100;
-      A, L, U : Integer;
+      DX : constant Integer := Sens * (J - X_Iris);
+      Ancien_DX : constant Integer := DX + P.X - Avant.X;
+      H, Bas, A, Ancien_Bas, L, U : Integer;
+      Iris_Modifie : constant Boolean :=
+        (P.X /= Avant.X or P.Y /= Avant.Y or P.Rayon /= Avant.Rayon)
+        and (abs DX <= V (5) or abs Ancien_DX <= V (5));
+      function Translation (Angle : Integer) return Integer is
+         D : constant Integer := Expressions.Decalage (J, W, Angle);
+      begin
+         if T + D < 8 then return 8 - T;
+         elsif B + D > 135 then return 135 - B;
+         else return D;
+         end if;
+      end Translation;
    begin
-      --  Chaque installation ecrit toutes les colonnes, meme si le taux
-      --  de fermeture est inchange. Aucun cache de colonnes en SRAM.
+      Bas := B + Translation (P.Inclinaison);
+      H := Bas - (B - T) + ((B - T) * P.Fermeture + 50) / 100;
       if Complet then
-         L := H - 1;
-         U := B + 1;
+         L := H - 1; U := Bas + 1;
       else
-         A := T + ((B - T) * Avant + 50) / 100;
-         if A < H then
-            L := A - 1; U := H;
-         elsif H < A then
-            L := H - 1; U := A;
-         else
-            L := 1; U := 0;
+         Ancien_Bas := B + Translation (Avant.Inclinaison);
+         A := Ancien_Bas - (B - T) + ((B - T) * Avant.Fermeture + 50) / 100;
+         if Ancien_Bas /= Bas or Iris_Modifie then
+            L := H - 1; U := Bas + 1;
+            if A < H then L := A - 1; end if;
+            if Ancien_Bas > Bas then U := Ancien_Bas + 1; end if;
+         elsif A < H then L := A - 1; U := H;
+         elsif H < A then L := H - 1; U := A;
+         else L := 1; U := 0;
          end if;
       end if;
-      S := (H, B, Sens * (J - X_Iris), L, U);
+      S := (H, Bas, DX, L, U);
    end Calculer;
 
    function Couleur (S : Segment; Y : Integer) return Teinte is
@@ -50,7 +63,7 @@ package body Oeil is
       DY : constant Integer := Y - Y_Iris;
       D2 : Integer;
    begin
-      if Y < S.Haut - 1 then return Peau; end if;
+      if Y < S.Haut - 1 or Y > S.Bas + 1 then return Peau; end if;
       if Y <= S.Haut or Y >= S.Bas then return Trait; end if;
       --  Ne jamais elever au carre une distance hors de l'iris maximal.
       if abs DX > 49 or abs DY > 49 then return Blanc; end if;

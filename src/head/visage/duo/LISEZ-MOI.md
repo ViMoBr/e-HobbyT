@@ -1,4 +1,6 @@
-# e-HobbyT · Deux dalles, un visage · R2a
+# e-HobbyT · Profils EHV1 et deux dalles
+
+Ce guide décrit le chargement de l’identité et les contrôles hérités de R2a. Pour les expressions courtes et le premier démarrage de R3, voir le [guide de pilotage](README.md).
 
 Les côtés sont définis **du point de vue de l’observateur**. La bouche touche le bord droit de la dalle de gauche et le bord gauche de la dalle de droite. Le nez occupe environ 14 mm entre les deux surfaces actives. Les deux pupilles vont dans la même direction.
 
@@ -6,10 +8,10 @@ Les côtés sont définis **du point de vue de l’observateur**. La bouche touc
 
 ## Vérifier le retour des yeux
 
-Décompresser `duo_visage_r2a` à côté de la version précédente. Cette révision change le programme des UNO. Un transfert .ehv seul ne suffit pas. Les commandes suivantes supposent la carte de gauche sur /dev/ttyACM0 et celle de droite sur /dev/ttyUSB0. Elles remplacent le programme de ces cartes. Chaque chargement est conditionné à la réussite de la compilation correspondante.
+Décompresser `duo_visage_r3` à côté de la version précédente. Cette révision change le programme des UNO. Un transfert .ehv seul ne suffit pas. Les commandes suivantes supposent la carte de gauche sur /dev/ttyACM0 et celle de droite sur /dev/ttyUSB0. Elles remplacent le programme de ces cartes. Chaque chargement est conditionné à la réussite de la compilation correspondante.
 
 ```sh
-cd duo_visage_r2a
+cd duo_visage_r3
 sh mk.sh gauche && sh load.sh gauche /dev/ttyACM0
 sh mk.sh droite && sh load.sh droite /dev/ttyUSB0
 python3 charger.py exemples/repos.ehv --bilan --gauche /dev/ttyACM0 --droite /dev/ttyUSB0
@@ -25,11 +27,11 @@ Dès le démarrage, chaque dalle doit montrer un œil ouvert, un sourcil et une 
 
 Les compteurs sont incrémentés après les appels d’écriture du premier tracé complet. Ils restent stables pendant les clignements. Ils ne mesurent ni les fronts électriques ni le contenu de la dalle. Si l’œil manque encore, conserver le texte de la commande et la ligne de tailles de la compilation. Si les compteurs sont conformes malgré un œil absent, vérifier en priorité le transfert de la fenêtre TFT et les couleurs. L’absence de réponse à la demande de bilan après acceptation peut aussi indiquer un ancien programme encore chargé.
 
-La R2 supprime les trois tableaux de 208 octets et le tampon de 144 pixels. Elle lit directement les couples de bords du profil par le même calcul que pour les sourcils. L’œil est envoyé par la même routine Point que les autres éléments. L’installation déclenche un dessin intégral inconditionnel. Pour chaque animation seule la fermeture précédente est conservée. Le recalcul des bords peut modifier la cadence sur AVR. Une saturation de la SRAM de la version précédente reste une hypothèse.
+La version R2 supprime les trois tableaux de 208 octets et le tampon de 144 pixels. Elle lit directement les couples de bords du profil par le même calcul que pour les sourcils. L’œil est envoyé par la même routine Point que les autres éléments. L’installation déclenche un dessin intégral inconditionnel. Pour chaque animation seule la fermeture précédente est conservée. Le recalcul des bords peut modifier la cadence sur AVR. Une saturation de la SRAM de la version précédente reste une hypothèse.
 
 ## Premier essai sur une seule carte
 
-Décompresser `duo_visage_r2a/` à côté du précédent essai, au même niveau que les répertoires partagés `avr-gnat/` et `src/`. Depuis ce nouveau répertoire, vérifier le port puis lancer les commandes ci-dessous. Le chargement par avrdude remplace le programme de la carte. Pour revenir à l’essai précédent, recharger son HEX.
+Décompresser `duo_visage_r3/` à côté du précédent essai, au même niveau que les répertoires partagés `avr-gnat/` et `src/`. Depuis ce nouveau répertoire, vérifier le port puis lancer les commandes ci-dessous. Le chargement par avrdude remplace le programme de la carte. Pour revenir à l’essai précédent, recharger son HEX.
 
 ```sh
 sh mk.sh gauche

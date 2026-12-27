@@ -3,7 +3,7 @@
 with ATMEGA_328P, ARDUINO_UNO_IOS;
 
 with System;
-with Profil, Controle;
+with Profil, Controle, Expressions;
 with Oeil; use Oeil;
 procedure UNO_Visage is
    Orientation : constant := 16#48#;  --  MADCTL portrait, BGR
@@ -56,7 +56,8 @@ procedure UNO_Visage is
 
    --  Bilan du dernier trace complet, conserve pendant le clignement.
    Nb_Colonnes, Nb_Pixels, Nb_Blancs, Nb_Pupille : Integer;
-   Derniere_Fermeture : Integer := 0;
+   Courante : Expressions.Pose;
+   Autonome : Boolean := True;
 
    --  USART0 sur D0/D1, 38400 8N1, horloge 16 MHz, U2X = 0.
    Status, Enabled, Format, Div_L, Div_H, Data : Octet;
@@ -202,29 +203,58 @@ procedure UNO_Visage is
       Donnee (Palette (T).Faible);
    end Point;
 
-   procedure Reperes is
-      L, U, M : Integer;
-   begin
-      for J in 0 .. V (14) - 1 loop
-         L := Controle.Bord (102, J, V (14));
-         U := Controle.Bord (103, J, V (14));
-         Fenetre (Abscisse (V (13) + J), L, 1, U - L + 1);
-         for Y in L .. U loop Point (Sourcil); end loop;
-      end loop;
-      for J in 0 .. V (15) - 1 loop
-         L := Controle.Bord (168, J, V (15));
-         U := Controle.Bord (169, J, V (15));
-         M := (L + U) / 2;
-         Fenetre (Abscisse (319 - J), 256 + L, 1, U - L + 1);
-         for Y in L .. U loop
-            if abs (Y - M) <= 1 then Point (Joint); else Point (Levre); end if;
+   --  On efface et redessine uniquement l'union des anciens et nouveaux
+   --  segments. La bande du sourcil ne recouvre jamais celle de l'oeil.
+   procedure Reperes (P : Expressions.Pose; Complet : Boolean) is
+      A, B, H, U, L, Fin, M, X, T, D : Integer;
+      procedure Tracer (Levres : Boolean) is
+      begin
+         if not Complet and A = H and B = U then return; end if;
+         L := H; Fin := U; M := (H + U) / 2;
+         if not Complet then
+            if A < L then L := A; end if;
+            if B > Fin then Fin := B; end if;
+         end if;
+         if Levres then
+            Fenetre (Abscisse (X), 256 + L, 1, Fin - L + 1);
+         else
+            Fenetre (Abscisse (X), L, 1, Fin - L + 1);
+         end if;
+         for Y in L .. Fin loop
+            if Y < H or Y > U then Point (Peau);
+            elsif not Levres then Point (Sourcil);
+            elsif abs (Y - M) <= 1 then Point (Joint);
+            else Point (Levre);
+            end if;
          end loop;
-      end loop;
+      end Tracer;
+   begin
+      if Complet or P.Sourcil_Y /= Courante.Sourcil_Y or P.Pente /= Courante.Pente then
+         for J in 0 .. V (14) - 1 loop
+            X := V (13) + J;
+            T := Controle.Bord (102, J, V (14));
+            D := Controle.Bord (103, J, V (14));
+            Expressions.Sourcil (Courante, J, T, D, A, B);
+            Expressions.Sourcil (P, J, T, D, H, U);
+            Tracer (False);
+         end loop;
+      end if;
+      if Complet or P.Lev_Sup /= Courante.Lev_Sup or P.Lev_Inf /= Courante.Lev_Inf
+        or P.Sourire /= Courante.Sourire then
+         for J in 0 .. V (15) - 1 loop
+            X := 319 - J;
+            T := Controle.Bord (168, J, V (15));
+            D := Controle.Bord (169, J, V (15));
+            Expressions.Bouche (Courante, J, T, D, A, B);
+            Expressions.Bouche (P, J, T, D, H, U);
+            Tracer (True);
+         end loop;
+      end if;
       Etat := Repos;
       PORT_C := Etat;
    end Reperes;
 
-   procedure Afficher (Fermeture : Integer; Complet : Boolean := False) is
+   procedure Afficher (P : Expressions.Pose; Complet : Boolean := False) is
       S : Segment;
       T : Teinte;
    begin
@@ -233,13 +263,19 @@ procedure UNO_Visage is
          Nb_Pixels := 0;
          Nb_Blancs := 0;
          Nb_Pupille := 0;
-      elsif Derniere_Fermeture = Fermeture then
+      end if;
+      Reperes (P, Complet);
+      if not Complet and P.Fermeture = Courante.Fermeture and P.X = Courante.X
+        and P.Y = Courante.Y and P.Rayon = Courante.Rayon
+        and P.Inclinaison = Courante.Inclinaison then
+         Courante := P;
          return;
       end if;
+      Configurer (P);
       Etat (A5) := Sonde;
       PORT_C := Etat;
       for J in 0 .. V (3) - 1 loop
-         Calculer (J, Fermeture, Derniere_Fermeture, Complet, S);
+         Calculer (J, P, Courante, Complet, S);
          if S.Premier <= S.Dernier then
             Fenetre (Abscisse (V (2) + J), V (4) + S.Premier,
                      1, S.Dernier - S.Premier + 1);
@@ -256,7 +292,7 @@ procedure UNO_Visage is
             if Complet then Nb_Colonnes := Nb_Colonnes + 1; end if;
          end if;
       end loop;
-      Derniere_Fermeture := Fermeture;
+      Courante := P;
       Etat := Repos;
       PORT_C := Etat;
    end Afficher;
@@ -269,32 +305,38 @@ procedure UNO_Visage is
          I := I + 2;
       end loop;
       Fond;
-      Reperes;
-      Configurer;
-      Afficher (V (11), True);
+      Courante := Expressions.Repos;
+      Autonome := True;
+      Afficher (Courante, True);
    end Installer;
 
    procedure Cligner is
       Debut : Tic;
       T : Integer;
-      F : constant Integer := V (11);
+      F : constant Integer := Courante.Fermeture;
+      P : Expressions.Pose := Courante;
+      procedure Fermer (N : Integer) is
+      begin
+         P.Fermeture := N;
+         Afficher (P);
+      end Fermer;
    begin
       if F = 100 then return; end if;
       Debut := Heure;
       loop
          T := Integer (Ecoule (Debut) / 50);
          exit when T >= 100;
-         Afficher (F + (100 - F) * T / 100);
+         Fermer (F + (100 - F) * T / 100);
       end loop;
-      Afficher (100);
+      Fermer (100);
       Attendre (40);
       Debut := Heure;
       loop
          T := Integer (Ecoule (Debut) / 50);
          exit when T >= 175;
-         Afficher (100 - (100 - F) * T / 175);
+         Fermer (100 - (100 - F) * T / 175);
       end loop;
-      Afficher (F);
+      Fermer (F);
    end Cligner;
 
    procedure Envoyer (B : Octet) is
@@ -360,6 +402,57 @@ procedure UNO_Visage is
       if V (1) = 0 then Envoyer (16#47#); else Envoyer (16#44#); end if;
    end Recevoir;
 
+   --  @ demande une preparation. Aucun changement avant le top commun.
+   procedure Animation is
+      Debut_Trame : constant Tic := Heure;
+      B : Octet;
+      S1, S2 : Integer := 0;
+      Bon : Boolean := True;
+      T : Expressions.Trame;
+      P : Expressions.Pose;
+      procedure Lire is
+         S : Octet;
+      begin
+         loop
+            S := Status;
+            if Ecoule (Debut_Trame) >= 50000 then
+               Bon := False; return;
+            end if;
+            exit when S >= 128;
+         end loop;
+         B := Data;
+         if (S / 4) mod 8 /= 0 then Bon := False; end if;
+      end Lire;
+   begin
+      Envoyer (16#52#);
+      Envoyer (Profil.Donnees (1));
+      for I in T'Range loop
+         Lire;
+         if not Bon then Envoyer (21); return; end if;
+         T (I) := B;
+         S1 := (S1 + Integer (B)) mod 251;
+         S2 := (S2 + S1) mod 251;
+      end loop;
+      Lire;
+      if not Bon or else Integer (B) /= S1 then Envoyer (21); return; end if;
+      Lire;
+      if not Bon or else Integer (B) /= S2 or else not Expressions.Valide (T) then
+         Envoyer (21); return;
+      end if;
+      Envoyer (16#50#);
+      Lire;
+      if not Bon or else (B /= 16#47# and B /= 16#42# and B /= 16#5A#) then
+         Envoyer (21); return;
+      end if;
+      Autonome := B = 16#5A#;
+      if Autonome then P := Expressions.Repos;
+      else P := Expressions.Decoder (T);
+      end if;
+      Afficher (P);
+      if B = 16#42# then Cligner; end if;
+      Envoyer (6);
+   end Animation;
+
 begin
    Initialiser;
    if not Controle.Valide (Profil.Donnees) then
@@ -376,8 +469,15 @@ begin
    loop
       if Status >= 128 then
          Requete := Data;
-         if Requete = 16#21# then
+         if Requete = 16#76# then
+            Envoyer (16#33#);
+            Envoyer (Profil.Donnees (1));
+         elsif Requete = 16#21# then
             Bilan;
+         elsif Requete = 16#40# then
+            Animation;
+            Quarts := 0;
+            Debut := Heure;
          elsif Requete = 16#3F# then
             Recevoir;
             Quarts := 0;
@@ -385,7 +485,7 @@ begin
          end if;
       elsif Ecoule (Debut) >= 15625 then
          Debut := Heure;
-         if V (12) /= 0 then
+         if Autonome and V (12) /= 0 then
             Quarts := Quarts + 1;
             if Quarts >= 4 * V (12) then
                Cligner;
