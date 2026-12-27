@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>e-HobbyT · Visage paramétrique — Bézier</title>
+<title>e-HobbyT · Visage UNO R4</title>
 <style>
 :root {
   --bg:#0e0e12; --panel:#16161c; --panel2:#1c1c24;
@@ -93,14 +93,24 @@ header{padding:10px 14px}button.tag{padding:5px 8px;color:#dedeee}.tab-content{m
 .commandes{display:flex;align-items:center;justify-content:center;flex-wrap:wrap;gap:12px;margin:12px 0}
 #mesures,#infoUNO{font:11px/1.6 var(--mono);text-align:center}
 #sortie,select{font:600 12px var(--sans);padding:8px 11px;border:0;border-radius:6px;cursor:pointer}
+#poseCible{flex:1;font-weight:400;font-size:11px;padding:4px 6px}
 #sortie{background:#a7e9d1;color:#122821}#sortie:disabled{opacity:.4;cursor:default}
 select{background:#262a36;color:white}.note{font:11px/1.5 var(--sans);color:#afb6cb;text-align:center;max-width:440px}
+#posePresets .bouche{border-color:#a7e9d1;color:#a7e9d1}
+#posePresets .bouche:hover{background:#234036}
+#poseCtrls .ctrl{min-height:18px}
+#poseCtrls .val{min-width:45px}
+#poseCtrls label{min-width:126px}
+.presets{display:flex;flex-wrap:wrap;gap:5px;margin:8px 0}
+.sub.aide{line-height:1.5;letter-spacing:0;margin:0 0 6px}
+.coche{display:flex;align-items:center;gap:6px;font-size:11px;cursor:pointer;margin:8px 0 2px}
+.coche input{accent-color:var(--accent)}
 @media(max-width:900px){.center{position:static}.center canvas{max-height:40vh}.scope{margin-top:8px}}
 </style>
 </head>
 <body>
 <header>
-  <h1>e-HobbyT <span> / </span> Visage UNO</h1>
+  <h1>e-HobbyT <span> / </span> Visage UNO R4</h1>
   <span class="tag">2 × 320 × 480</span>
   <span class="tag">30 mm</span>
   <button class="tag" type="button" onclick="saveSliderSettings()">sauvegarder paramètres</button>
@@ -156,7 +166,7 @@ select{background:#262a36;color:white}.note{font:11px/1.5 var(--sans);color:#afb
       <div class="ctrl"><label>Exo Dtg dy</label><input type="range" id="r_exo_dtg_dy" min="-128" max="128" value="8" step="1"><span class="val" id="r_exo_dtg_dy_v">8</span></div>
       <div class="sub">Tangentes Endocanthus</div>
       <div class="ctrl"><label>Endo Utg dx</label><input type="range" id="r_endo_utg_dx" min="0" max="128" value="18" step="1"><span class="val" id="r_endo_utg_dx_v">18</span></div>
-      <div class="ctrl"><label>Endo Utg dy</label><input type="range" id="r_endo_utg_dy" min="-128" max="128" value="-8" step="1"><span class="val" id="r_endo_utg_dy_v">-8</span></div>
+      <div class="ctrl"><label>Endo Utg dy</label><input type="range" id="r_endo_utg_dy" min="-128" max="128" value="8" step="1"><span class="val" id="r_endo_utg_dy_v">8</span></div>
       <div class="ctrl"><label>Endo Dtg dx</label><input type="range" id="r_endo_dtg_dx" min="0" max="128" value="18" step="1"><span class="val" id="r_endo_dtg_dx_v">18</span></div>
       <div class="ctrl"><label>Endo Dtg dy</label><input type="range" id="r_endo_dtg_dy" min="-128" max="128" value="44" step="1"><span class="val" id="r_endo_dtg_dy_v">44</span></div>
     </div>
@@ -196,6 +206,7 @@ select{background:#262a36;color:white}.note{font:11px/1.5 var(--sans);color:#afb
     <label title="Deux dalles 50 × 75 mm et un nez de 14 mm"><input type="checkbox" id="dual" checked onchange="drawFace()">Aperçu UNO</label>
     <label title="Clignement aléatoire toutes les 2 à 6 s ; suspendu en mode référence seule"><input type="checkbox" id="autoBlink" checked>Clignement de l’aperçu</label>
     <button class="tag" type="button" onclick="blink()">cligner</button>
+    <label title="Bandes du profil .ehv avant la pose et, en pointillé orange, le contour demandé quand il a dû être ajusté"><input type="checkbox" id="guides" onchange="drawFace()">Limites du profil</label>
   </div>
   <div id="mesures"></div>
   <div id="infoUNO" role="status"></div>
@@ -205,13 +216,14 @@ select{background:#262a36;color:white}.note{font:11px/1.5 var(--sans);color:#afb
     <option value="4" selected>4 s</option><option value="5">5 s</option><option value="6">6 s</option><option value="8">8 s</option></select></label>
     <button id="sortie" type="button" onclick="exporterUNO()">Exporter les deux côtés ↓</button>
   </div>
-  <div class="note">Le JSON conserve les réglages. Le fichier .ehv contient les deux profils bornés, variations comprises. Le contour du crâne est réservé au dessin classique.</div>
+  <div class="note">Le JSON conserve les réglages. Le fichier .ehv contient les deux profils bornés. Les curseurs verts (Δ) y sont inclus : ils forment l’expression de repos de la carte. La pose en direct n’y figure pas. Le contour du crâne est réservé au dessin classique.</div>
 </div>
 
 <!-- ══ DROITE : incréments expression ══ -->
 <div class="side right">
   <div class="tabs">
     <button class="tab active" onclick="switchTab('right',0,this)">SOURCILS - BOUCHE</button>
+    <button class="tab" onclick="switchTab('right',1,this)">POSE EN DIRECT</button>
   </div>
 
   <div class="tab-content active" id="rtab0">
@@ -234,7 +246,7 @@ select{background:#262a36;color:white}.note{font:11px/1.5 var(--sans);color:#afb
 
       <div class="sub">Tangentes Int (bande)</div>
       <div class="ctrl"><label>Int Utg dx</label><input type="range" id="r_bint_utg_dx" min="0" max="128" value="14" step="1"><span class="val" id="r_bint_utg_dx_v">14</span></div>
-      <div class="ctrl"><label>Int Utg dy</label><input type="range" id="r_bint_utg_dy" min="-128" max="128" value="-31" step="1"><span class="val" id="r_bint_utg_dy_v">-31</span></div>
+      <div class="ctrl"><label>Int Utg dy</label><input type="range" id="r_bint_utg_dy" min="-128" max="128" value="31" step="1"><span class="val" id="r_bint_utg_dy_v">31</span></div>
       <div class="ctrl"><label>Int Dtg dx</label><input type="range" id="r_bint_dtg_dx" min="0" max="128" value="0" step="1"><span class="val" id="r_bint_dtg_dx_v">0</span></div>
       <div class="ctrl"><label>Int Dtg dy</label><input type="range" id="r_bint_dtg_dy" min="-128" max="128" value="5" step="1"><span class="val" id="r_bint_dtg_dy_v">5</span></div>
 
@@ -281,6 +293,31 @@ select{background:#262a36;color:white}.note{font:11px/1.5 var(--sans);color:#afb
         <div id="mouthColors" style="display:flex;gap:4px;flex-wrap:wrap;flex:1"></div>
       </div>
 
+    </div>
+  </div>
+
+  <!-- Onglet 1 : pose R4, simulée comme sur la carte -->
+  <div class="tab-content" id="rtab1">
+    <div class="section">
+      <div class="stitle green">POSE R4 · MÊMES CALCULS QUE LA CARTE</div>
+      <div class="sub aide">Les onze valeurs de piloter.py, en pixels de dalle (fermeture et arrondi en %). Elles déforment les contours du profil sans le modifier. Le .ehv n’en dépend pas. Une pose peut différer d’une dalle à l’autre, côtés vus de face. Si les deux valeurs diffèrent, elles s’affichent « gauche/droite ».</div>
+      <div class="presets" id="posePresets"></div>
+      <div class="presets" id="posePresetsAsym" title="Poses différentes sur les deux dalles"></div>
+      <div class="ctrl"><label for="poseCible">Curseurs pour</label><select id="poseCible" onchange="montrerPose()">
+        <option value="deux">les deux dalles</option><option value="gauche">la dalle de gauche</option><option value="droite">la dalle de droite</option></select></div>
+      <div id="poseCtrls"></div>
+      <div class="sub aide">À 100 % d’arrondi, les lèvres forment un O. Écarte les deux lèvres pour agrandir son ouverture. Les 14 mm du nez cachent le centre. Un sourire positif tire aussi le coin vers l’extérieur.</div>
+      <div class="sub aide">Pour les cartes, utilise « sauver la pose » et le programme R4. Le profil .ehv reste indépendant.</div>
+      <div class="divider"></div>
+      <label class="coche" title="Décoché : visage autonome, tel qu’au démarrage de la carte"><input type="checkbox" id="poseActive" onchange="activerPose(this.checked)">Appliquer la pose à l’aperçu</label>
+      <div class="presets">
+        <button class="tag" type="button" onclick="clinPose()" title="Sur la dalle réglée par les curseurs, à gauche si ce sont les deux">clin d’œil</button>
+        <button class="tag" type="button" onclick="reposPose()" title="Curseurs à zéro et retour au visage autonome">retour au repos</button>
+        <button class="tag" type="button" onclick="sauverPose()" title="Fichier JSON lisible par piloter.py --pose">sauver la pose</button>
+        <button class="tag" type="button" onclick="document.getElementById('poseFile').click()">relire une pose</button>
+        <input id="poseFile" type="file" accept="application/json,.json" style="display:none" onchange="relirePose(this)">
+      </div>
+      <div class="sub aide" id="poseInfo"></div>
     </div>
   </div>
 
@@ -471,11 +508,11 @@ function setSaveStatus(txt) {
 
 function collectSliderSettings() {
   const values = {};
-  document.querySelectorAll('input[type=range][id]').forEach(el => {
+  document.querySelectorAll('input[type=range][id]:not(.pose)').forEach(el => {
     values[el.id] = el.value;
   });
   return {
-    version: 3,
+    version: 4,
     uno: {periode: Number(document.getElementById("periode").value)},
     savedAt: new Date().toISOString(),
     values,
@@ -509,6 +546,14 @@ function applySliderSettingsData(data) {
     values.d_lsup_y = (Number(values.d_lsup_y) || 0) - c;
     values.d_linf_y = (Number(values.d_linf_y) || 0) + c;
     values.d_mouth_curve = 0;
+  }
+  // Avant la version 4, l'aperçu des dalles lisait ces deux tangentes avec le
+  // signe opposé à celui du tracé classique. On les inverse à la relecture :
+  // les dalles, donc les fichiers .ehv, restent identiques.
+  if (!(data.version >= 4)) {
+    for (const id of ['r_endo_utg_dy', 'r_bint_utg_dy'])
+      if (Object.prototype.hasOwnProperty.call(values, id) && Number.isFinite(Number(values[id])))
+        values[id] = -Number(values[id]);
   }
   for (const [id, obj, key] of [...refIds, ...deltaIds]) {
     if (!Object.prototype.hasOwnProperty.call(values, id)) continue;
@@ -1060,7 +1105,7 @@ if (matchMedia('(prefers-reduced-motion: reduce)').matches)
 
 // DEBUT MOTEUR UNO
 function compilerUNO(R,D,colors,side,periode=4){
-  const n=Math.round, warnings=[], a=Array(234).fill(0);
+  const n=Math.round, warnings=[], a=Array(234).fill(0), brut={}, ajuste={};
   function borne(v,l,h,nom){
     if(!Number.isFinite(v))throw Error(nom+' invalide');
     const k=Math.max(l,Math.min(h,n(v)));
@@ -1085,18 +1130,33 @@ function compilerUNO(R,D,colors,side,periode=4){
       return courbe(y0,y1,y2,y3,(l+h)/2);
     }
   }
+  // Ajustement global. La forme entière est réduite autour de la ligne des coins,
+  // puis déplacée d'un bloc. Un profil déjà dans les limites n'est pas modifié.
   function bords(base,haut,bas,l,h,nom,start=0){
+    const ep=base===36?80:base===102?28:84,P=[],Q=[];
+    let modif=false;
+    const note=()=>{modif=true;if(!warnings.includes(nom))warnings.push(nom)};
     for(let i=0;i<=32;i++){
-      const t=start+(1-start)*i/32;
-      let p=borne(haut(t),l,h,nom),q=borne(bas(t),l,h,nom);
-      if(p>q){p=q=n((p+q)/2);if(!warnings.includes(nom))warnings.push(nom)}
-      const epaisseur=base===36?80:base===102?28:84;
-      if(q-p>epaisseur){
-        p=Math.floor((p+q-epaisseur)/2);q=p+epaisseur;
-        if(!warnings.includes(nom))warnings.push(nom);
-      }
-      a[base+2*i]=p;a[base+2*i+1]=q;
+      const t=start+(1-start)*i/32;P.push(haut(t));Q.push(bas(t));
     }
+    brut[base]={haut:P.slice(),bas:Q.slice()};
+    for(let i=0;i<=32;i++)if(n(P[i])>n(Q[i])){P[i]=Q[i]=(P[i]+Q[i])/2;note()}
+    const c1=(P[32]+Q[32])/2,c0=start?c1:(P[0]+Q[0])/2,ref=i=>c0+(c1-c0)*i/32;
+    const echelle=k=>{
+      for(let i=0;i<=32;i++){P[i]=ref(i)+k*(P[i]-ref(i));Q[i]=ref(i)+k*(Q[i]-ref(i))}
+      note();
+    };
+    let e=0;for(let i=0;i<=32;i++)e=Math.max(e,n(Q[i])-n(P[i]));
+    if(e>ep)echelle((ep-1)/Math.max(...Q.map((q,i)=>q-P[i])));
+    let lo=Math.min(...P),hi=Math.max(...Q);
+    if(n(hi)-n(lo)>h-l){echelle((h-l-1)/(hi-lo));lo=Math.min(...P);hi=Math.max(...Q)}
+    const d=n(lo)<l?l-lo:n(hi)>h?h-hi:0;
+    if(d)note();
+    for(let i=0;i<=32;i++){
+      const p=Math.max(l,Math.min(h,n(P[i]+d))),q=Math.max(p,Math.min(h,n(Q[i]+d)));
+      a[base+2*i]=p;a[base+2*i+1]=Math.min(q,p+ep);
+    }
+    ajuste[base]=modif;
   }
   const span=R.exo_x-R.endo_x, brow=R.bext_x-R.bint_x;
   if(span<=0||brow<=0)throw Error('Le coin externe doit être plus éloigné du nez que le coin interne.');
@@ -1123,11 +1183,11 @@ function compilerUNO(R,D,colors,side,periode=4){
     a[16+2*i]=x>>8;a[17+2*i]=x&255;
   });
   const e=78+3*D.eye_cant,f=78-3*D.eye_cant;
-  bords(36,arc(R.exo_utg_dx,R.endo_utg_dx,span,e,e-R.exo_utg_dy,f+R.endo_utg_dy,f,'tangentes œil'),
+  bords(36,arc(R.exo_utg_dx,R.endo_utg_dx,span,e,e-R.exo_utg_dy,f-R.endo_utg_dy,f,'tangentes œil'),
            arc(R.exo_dtg_dx,R.endo_dtg_dx,span,e,e+R.exo_dtg_dy,f+R.endo_dtg_dy,f,'tangentes œil'),8,135,'paupières');
   const by=62+2*(R.brow_y-100+D.brow_y),da=Math.tan(signe(D.brow_ang))*brow;
   const g=by+da,h=by-da;
-  bords(102,arc(R.bext_utg_dx,R.bint_utg_dx,brow,g,g-R.bext_utg_dy,h+R.bint_utg_dy,h,'tangentes sourcil'),
+  bords(102,arc(R.bext_utg_dx,R.bint_utg_dx,brow,g,g-R.bext_utg_dy,h-R.bint_utg_dy,h,'tangentes sourcil'),
             arc(R.bext_dtg_dx,R.bint_dtg_dx,brow,g,g+R.bext_dtg_dy,h+R.bint_dtg_dy,h,'tangentes sourcil'),3,y+4,'sourcil');
   // Ordonnées de bouche relatives à la ligne 256. Portion masquée de 45 px.
   const k=R.cheil_x,c=D.mouth_curve,sy=1.35;
@@ -1142,7 +1202,7 @@ function compilerUNO(R,D,colors,side,periode=4){
   }
   bords(168,levre(true),levre(false),12,209,'lèvres',45/(45+mw));
   if(a.some(x=>!Number.isInteger(x)||x<0||x>255))throw Error('Octet hors limites');
-  return {a,warnings:[...new Set(warnings)]};
+  return {a,warnings:[...new Set(warnings)],brut,ajuste};
 }
 function sommeUNO(a){
   let x=0,y=0;
@@ -1152,28 +1212,71 @@ function sommeUNO(a){
 function fichierUNO(p,q){
   return Uint8Array.from([69,72,86,49,...p,...sommeUNO(p),...q,...sommeUNO(q)]);
 }
-function rasterUNO(a,blink,put){
-  const w=a[3],side=a[1],cx=Math.floor(w/2)+(a[9]-42)*(side?-1:1),cy=78+a[10]-30;
-  const fermer=Math.max(a[11],Math.round(100*blink));
+// Pose de repos de la carte (Expressions.Repos) : regard et fermeture du profil.
+function reposUNO(a){
+  return {x:a[9]-42,y:a[10]-30,rayon:0,fermeture:a[11],inclinaison:0,
+          sourcil:0,pente:0,haut:0,bas:0,sourire:0,arrondi:0};
+}
+// Géométrie R4. L'origine j=0 est le bord de la dalle, à 45 px de l'axe.
+// Le rayon extérieur de 84 px laisse 39 px de lèvres visibles de chaque côté.
+function largeurBouche(a,p){
+  const r=p.arrondi||0, w=Math.min(152,a[15]+Math.trunc(Math.max(0,p.sourire)/2));
+  return Math.trunc((w*(100-r)+39*r+50)/100);
+}
+function colonneBouche(a,p,j,w,trait){
+  const T=Math.trunc,lim=(v,l,u)=>v<l?l:v>u?u:v;
+  const r=p.arrondi||0,melange=(v,z)=>T((v*(100-r)+z*r+50)/100);
+  const x=T((45+j)*100/(44+w)),d=-T(p.sourire*T((x*x+50)/100)/100);
+  let h=lim(trait(168,j,w)+d+T(p.haut*(100-x)/100),8,214);
+  let b=lim(trait(169,j,w)+d+T(p.bas*(100-x)/100),8,214);
+  if(b<h){h=T((h+b)/2);b=h}
+  else if(b-h>84){h=T((h+b-84)/2);b=h+84}
+  if(!r)return [h,b,1];
+  // Le centre remonte de 12 px pour laisser une marge en bas de dalle.
+  // Les deux arcs sont concentriques. On dilate leur abscisse pendant la transition.
+  const dx=45+T((39*j+T(w/2))/w);
+  const arc=rayon=>T(Math.sqrt(Math.max(0,rayon*rayon-dx*dx)));
+  const centre=lim(T((a[168]+a[169]+p.haut+p.bas)/2)-12,80,142);
+  const ext=arc(84),interieur=lim(63+T((p.bas-p.haut)/2),39,73);
+  // -1 indique que la colonne n'intersecte pas l'ouverture.
+  const joint=dx>=interieur?1-T((2*r+50)/100):melange(1,arc(interieur));
+  return [melange(h,centre-ext),melange(b,centre+ext),joint];
+}
+// Sans pose : visage autonome. Avec pose : mêmes calculs entiers que la carte
+// (expressions.adb et oeil.adb), divisions tronquées vers zéro comme en Ada.
+function rasterUNO(a,blink,put,pose){
+  const p=pose||reposUNO(a),T=Math.trunc;
+  const lim=(v,l,u)=>v<l?l:v>u?u:v;
+  const decal=(j,w,amp)=>amp?T(amp*(w-1-2*j)/(w-1)):0;
+  const w=a[3],side=a[1],sens=side?-1:1;
+  const cx=Math.floor(w/2)+sens*p.x,cy=78+p.y;
+  const rayon=lim(a[7]+p.rayon,3,a[6]-2);
+  const fermer=Math.max(p.fermeture,Math.round(100*blink));
   function trait(base,j,w){
     const t=j*32+16,i=base+2*Math.floor(t/w),r=t%w;
     return Math.floor((a[i]*(w-r)+a[i+2]*r+Math.floor(w/2))/w);
   }
   function xpoint(x){return side?319-x:x}
   for(let j=0;j<a[14];j++){
-    for(let y=trait(102,j,a[14]),b=trait(103,j,a[14]);y<=b;y++)put(xpoint(a[13]+j),y,7);
+    const l=trait(102,j,a[14]),u=trait(103,j,a[14]);
+    const d=lim(p.sourcil+decal(j,a[14],p.pente),2-l,a[4]+4-u);
+    for(let y=l+d;y<=u+d;y++)put(xpoint(a[13]+j),y,7);
   }
-  for(let j=0;j<a[15];j++){
-    const l=trait(168,j,a[15]),u=trait(169,j,a[15]);
-    for(let y=l;y<=u;y++)put(xpoint(319-j),256+y,Math.abs(y-Math.floor((l+u)/2))<=1?9:8);
+  const largeur=largeurBouche(a,p);
+  for(let j=0;j<largeur;j++){
+    const [h,b,joint]=colonneBouche(a,p,j,largeur,trait),m=T((h+b)/2);
+    for(let y=h;y<=b;y++)put(xpoint(319-j),256+y,Math.abs(y-m)<=joint?9:8);
   }
   for(let j=0;j<w;j++){
-    const t=trait(36,j,w),b=trait(37,j,w),h=t+Math.floor(((b-t)*fermer+50)/100);
-    const dx=(side?-1:1)*(j-cx);
+    const t=trait(36,j,w),b0=trait(37,j,w);
+    let d=decal(j,w,p.inclinaison);
+    if(t+d<8)d=8-t;else if(b0+d>135)d=135-b0;
+    const b=b0+d,h=b-(b0-t)+Math.floor(((b0-t)*fermer+50)/100);
+    const dx=sens*(j-cx);
     for(let y=h-1;y<=b+1;y++){
-      const dy=y-cy,d=dx*dx+dy*dy;
-      const col=y<=h||y>=b?1:d>a[5]**2?2:a[8]&&(dx+10)**2+(dy+11)**2<=a[8]**2?6:
-                d<=a[7]**2?5:d<=a[6]**2?4:3;
+      const dy=y-cy,d2=dx*dx+dy*dy;
+      const col=y<=h||y>=b?1:d2>a[5]**2?2:a[8]&&(dx+10)**2+(dy+11)**2<=a[8]**2?6:
+                d2<=rayon**2?5:d2<=a[6]**2?4:3;
       put(xpoint(a[2]+j),a[4]+y,col);
     }
   }
@@ -1188,14 +1291,19 @@ function dessinUNO(){
   const ref=elUNO('referenceOnly').checked,split=elUNO('dual').checked;
   const txt=elUNO('infoUNO'),btn=elUNO('sortie');
   try{
-    const pair=paireUNO(D),a=pair[0].a;
+    const pair=paireUNO(D);
     const avert=[...new Set(pair.flatMap(x=>x.warnings))];
     txt.textContent=avert.length?'Limites appliquées · '+avert.join(', '):'Dans les limites des deux écrans';
     txt.style.color=avert.length?'#ffcd72':'#82e1c0';
-    elUNO('mesures').textContent='Œil '+(a[3]/6.4).toFixed(1)+' mm    ·    Bouche '+(14+2*a[15]/6.4).toFixed(1)+' mm    ·    Pupille Ø '+(a[7]/3.2).toFixed(1)+' mm';
     btn.disabled=false;
-    if(!split){dessinClassique();return}
     const result=ref?paireUNO(Object.fromEntries(Object.keys(D).map(k=>[k,0]))):pair;
+    const pose=split&&elUNO('poseActive').checked&&!ref;
+    const etats=result.map(({a},i)=>pose?poseDalle(i):reposUNO(a));
+    const largeur=result.map(({a},i)=>largeurBouche(a,etats[i]));
+    const pupilles=result.map(({a},i)=>(Math.max(3,Math.min(a[6]-2,a[7]+etats[i].rayon))/3.2).toFixed(1));
+    elUNO('mesures').textContent='Œil '+(result[0].a[3]/6.4).toFixed(1)+' mm    ·    Bouche '+
+      (14+(largeur[0]+largeur[1])/6.4).toFixed(1)+' mm    ·    Pupille Ø '+[...new Set(pupilles)].join('/')+' mm';
+    if(!split){dessinClassique();return}
     if(canvas.width!==730||canvas.height!==480){canvas.width=730;canvas.height=480}
     canvas.classList.add('split');
     ctx.fillStyle='#414956';ctx.fillRect(0,0,730,480);
@@ -1211,14 +1319,176 @@ function dessinUNO(){
       rasterUNO(a,ref?0:blinkK,(x,y,c)=>{
         if(c!==prev){ctx.fillStyle=palette[c];prev=c}
         ctx.fillRect(x+x0,y,1,1);
-      });
+      },etats[a[1]]);
     }
-    elUNO('canvasInfo').textContent='Gauche   ·   vue de face   ·   nez de 14 mm   ·   droite'+(ref?'    /    aperçu sans variations':'');
+    if(elUNO('guides').checked)for(const res of result)reperesUNO(res);
+    elUNO('canvasInfo').textContent='Gauche   ·   vue de face   ·   nez de 14 mm   ·   droite'+(ref?'    /    aperçu sans variations':'')+(pose?'    /    pose en direct simulée':'');
   }catch(e){
     btn.disabled=true;txt.style.color='#ff9979';txt.textContent=e.message;
     elUNO('mesures').textContent='Export UNO suspendu';
     if(split){ctx.clearRect(0,0,canvas.width,canvas.height);elUNO('canvasInfo').textContent='Corriger les paramètres'}
     else dessinClassique();
+  }
+}
+// Bandes du profil .ehv avant la pose et contour demandé avant ajustement.
+function reperesUNO({a,brut,ajuste}){
+  const x0=410*a[1],X=x=>x0+(a[1]?319-x:x)+.5;
+  const zones=[[36,a[2],a[3],a[4],8,135],[102,a[13],a[14],0,3,a[4]+4],[168,320-a[15],a[15],256,12,209]];
+  ctx.save();ctx.lineWidth=1;
+  for(const [base,x,w,y,l,h] of zones){
+    ctx.setLineDash([5,4]);ctx.strokeStyle='rgba(20,110,220,.75)';
+    ctx.strokeRect(Math.min(X(x),X(x+w-1)),y+l-.5,w-1,h-l+1);
+    if(!ajuste[base])continue;
+    ctx.setLineDash([2,3]);ctx.strokeStyle='#e8590c';
+    for(const bord of [brut[base].haut,brut[base].bas]){
+      ctx.beginPath();
+      bord.forEach((v,i)=>{
+        // La bouche est échantillonnée du nez (i = 0) vers la commissure.
+        const col=base===168?319-i*(w-1)/32:x+i*(w-1)/32;
+        ctx[i?'lineTo':'moveTo'](X(col),y+v+.5);
+      });
+      ctx.stroke();
+    }
+  }
+  ctx.restore();
+}
+
+/* ══ POSE R4 ══ */
+// Mêmes champs, plages, expressions types et format JSON que piloter.py.
+// Une pose peut différer d'une dalle à l'autre : les clés « gauche » et
+// « droite » (côtés de l'observateur) remplacent alors certains champs.
+const POSE=[['x','Regard horizontal',-42,42],['y','Regard vertical',-30,30],
+  ['rayon','Rayon de pupille Δ',-12,12],['fermeture','Fermeture (%)',0,100],
+  ['inclinaison','Inclinaison des yeux',-16,16],['sourcil','Hauteur des sourcils',-24,24],
+  ['pente','Pente des sourcils',-18,18],['haut','Lèvre supérieure',-24,24],
+  ['bas','Lèvre inférieure',-24,24],['sourire','Sourire / moue',-28,28],
+  ['arrondi','Arrondi des lèvres (%)',0,100]];
+const COTES_POSE=['gauche','droite'];
+const POSES_TYPES={neutre:{},attentif:{y:-4,sourcil:-9,rayon:3,haut:-3,bas:3},
+  joie:{fermeture:20,sourcil:-5,pente:4,sourire:20,haut:-5,bas:9},
+  surprise:{y:-3,rayon:6,sourcil:-19,haut:-18,bas:23,sourire:-8},
+  'oh !':{y:-3,rayon:5,sourcil:-16,arrondi:100},
+  'étonnement indigné':{y:-2,rayon:-3,sourcil:-7,pente:-16,haut:-8,bas:8,arrondi:100},
+  doute:{x:19,fermeture:26,inclinaison:6,pente:-12,sourire:-12},
+  fatigue:{y:8,fermeture:56,sourcil:10,pente:9,sourire:-14}};
+const POSES_ASYMETRIQUES={clin:{sourire:10,sourcil:-3,gauche:{fermeture:100,sourcil:5}},
+  coin:{sourcil:-2,gauche:{sourire:-4},droite:{sourire:24,fermeture:14}},
+  moue:{pente:-5,haut:3,gauche:{sourire:-24},droite:{sourire:-6}},
+  sceptique:{sourire:-6,gauche:{sourcil:-18},droite:{sourcil:6,fermeture:24}}};
+// Les onze champs de chaque dalle, gauche puis droite.
+function decoderPose(p){
+  const objet=o=>o&&typeof o==='object'&&!Array.isArray(o);
+  if(!objet(p))throw Error('objet JSON attendu');
+  function champs(o,ou,defaut){
+    const inconnus=Object.keys(o).filter(k=>!POSE.some(([n])=>n===k)&&!(ou===''&&COTES_POSE.includes(k)));
+    if(inconnus.length)throw Error('champs inconnus '+ou+inconnus.join(', '));
+    const q={};
+    for(const [k,,lo,hi] of POSE){
+      const v=k in o?o[k]:defaut[k];
+      if(!Number.isInteger(v)||v<lo||v>hi)throw Error(k+' hors de ['+lo+', '+hi+']');
+      q[k]=v;
+    }
+    return q;
+  }
+  const base=champs(p,'',Object.fromEntries(POSE.map(([k])=>[k,0])));
+  return COTES_POSE.map(c=>{
+    if(!(c in p))return {...base};
+    if(!objet(p[c]))throw Error(c+' : objet attendu');
+    return champs(p[c],'à '+c+' ',base);
+  });
+}
+// Forme unique d'une pose, identique à paire() de piloter.py.
+function apparierPose(g,d){
+  const p={},ecarts=[{},{}];
+  for(const [k] of POSE){
+    if(k==='arrondi'&&!g[k]&&!d[k])continue; // JSON également lisible par la R3
+    p[k]=g[k]===d[k]?g[k]:0;
+    if(g[k]!==p[k])ecarts[0][k]=g[k];
+    if(d[k]!==p[k])ecarts[1][k]=d[k];
+  }
+  COTES_POSE.forEach((c,s)=>{if(Object.keys(ecarts[s]).length)p[c]=ecarts[s]});
+  return p;
+}
+let poseCotes=decoderPose({});
+let clinCote=-1,clinK=0; // clin d'œil en cours dans l'aperçu
+function lirePose(){return apparierPose(...poseCotes)}
+function cotesRegles(){
+  const c=elUNO('poseCible').value;
+  return c==='deux'?[0,1]:[COTES_POSE.indexOf(c)];
+}
+// Pose appliquée à une dalle de l'aperçu.
+function poseDalle(s){
+  const p={...poseCotes[s]};
+  if(s===clinCote)p.fermeture=Math.round(p.fermeture+(100-p.fermeture)*clinK);
+  return p;
+}
+function montrerPose(){
+  const regles=cotesRegles();
+  for(const [k] of POSE){
+    const [g,d]=poseCotes.map(p=>p[k]);
+    elUNO('p_'+k).value=poseCotes[regles[0]][k];
+    elUNO('p_'+k+'_v').textContent=regles.length===2&&g!==d?g+'/'+d:poseCotes[regles[0]][k];
+  }
+}
+function reglerPose(p,active=true){
+  poseCotes=decoderPose(p);
+  montrerPose();
+  activerPose(active);
+}
+function activerPose(active){
+  elUNO('poseActive').checked=active;
+  if(active){elUNO('dual').checked=true;elUNO('referenceOnly').checked=false} // la pose n'existe que sur les dalles
+  drawFace();
+}
+function reposPose(){reglerPose({},false);elUNO('poseInfo').textContent=''}
+// Comme clin() de piloter.py sans maintien : la dalle choisie cligne seule,
+// aux durées du clignement de la carte.
+function clinPose(){
+  if(clinCote>=0)return;
+  clinCote=cotesRegles()[0];
+  activerPose(true);
+  const t0=performance.now(),fin=BLINK_CLOSE+BLINK_HOLD+BLINK_OPEN;
+  function pas(now){
+    const t=Math.max(0,now-t0);
+    clinK=t<BLINK_CLOSE?t/BLINK_CLOSE:t<BLINK_CLOSE+BLINK_HOLD?1:Math.max(0,(fin-t)/BLINK_OPEN);
+    if(t>=fin)clinCote=-1;
+    drawFace();
+    if(t<fin)requestAnimationFrame(pas);
+  }
+  requestAnimationFrame(pas);
+}
+function sauverPose(){
+  const link=document.createElement('a');
+  link.href=URL.createObjectURL(new Blob([JSON.stringify(lirePose(),null,2)+'\n'],{type:'application/json'}));
+  link.download='pose.json';link.click();setTimeout(()=>URL.revokeObjectURL(link.href),2000);
+  elUNO('poseInfo').textContent='Pose enregistrée. Essai sur les cartes : python3 piloter.py --pose pose.json …';
+}
+function relirePose(input){
+  const file=input.files&&input.files[0];if(!file)return;
+  const reader=new FileReader();
+  reader.onload=()=>{
+    try{reglerPose(JSON.parse(reader.result));elUNO('poseInfo').textContent='Pose relue.'}
+    catch(e){elUNO('poseInfo').textContent='Pose refusée · '+e.message}
+    input.value='';
+  };
+  reader.readAsText(file);
+}
+for(const [k,nom,lo,hi] of POSE){
+  const ligne=document.createElement('div');ligne.className='ctrl';
+  ligne.innerHTML='<label for="p_'+k+'">'+nom+'</label><input type="range" class="pose yellow-thumb" id="p_'+k+
+    '" min="'+lo+'" max="'+hi+'" value="0" step="1"><span class="val" id="p_'+k+'_v">0</span>';
+  elUNO('poseCtrls').appendChild(ligne);
+  elUNO('p_'+k).addEventListener('input',e=>{
+    for(const s of cotesRegles())poseCotes[s][k]=Number(e.target.value);
+    montrerPose();activerPose(true);
+  });
+}
+for(const [liste,id] of [[POSES_TYPES,'posePresets'],[POSES_ASYMETRIQUES,'posePresetsAsym']]){
+  for(const [nom,p] of Object.entries(liste)){
+    const b=document.createElement('button');b.className='tag';b.type='button';b.textContent=nom;
+    if(p.arrondi)b.classList.add('bouche');
+    b.onclick=()=>{reglerPose(p);elUNO('poseInfo').textContent=''};
+    elUNO(id).appendChild(b);
   }
 }
 function drawFace(){dessinUNO()}

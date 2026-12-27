@@ -8,9 +8,9 @@ procedure Essai is
    C : Teinte;
    type Colonne is array (0 .. 143) of Teinte;
    Ecran : Colonne;
-   Nb, Blancs, Prunelles, K, L, U : Integer;
+   Nb, Blancs, Prunelles, K, L, U, Joint, Largeur : Integer;
    P, Avant : Expressions.Pose;
-   T : Expressions.Trame := (0 .. 9 => 128);
+   T : Expressions.Trame := (0 .. 9 => 128, 10 => 0);
    procedure Exiger (OK : Boolean) is
    begin
       if not OK then raise Program_Error; end if;
@@ -21,6 +21,9 @@ begin
    Exiger (not Controle.Valide (A));
    T (3) := 0;
    Exiger (Expressions.Valide (T));
+   T (10) := 101;
+   Exiger (not Expressions.Valide (T));
+   T (10) := 0;
    T (0) := 171;
    Exiger (not Expressions.Valide (T));
    T (0) := 128;
@@ -80,9 +83,20 @@ begin
          Expressions.Sourcil (P, J, 3, 31, L, U);
          Exiger (L >= 2 and U <= Integer (A (4)) + 4 and U - L = 28);
       end loop;
-      for J in 0 .. Integer (A (15)) - 1 loop
-         Expressions.Bouche (P, J, 120, 194, L, U);
-         Exiger (L >= 8 and U <= 214 and L <= U and U - L <= 84);
+      for R in 0 .. 100 loop
+         P.Arrondi := R;
+         Largeur := Expressions.Largeur_Bouche (P);
+         Exiger (Largeur >= 39 and Largeur <= 152);
+         for J in 0 .. Largeur - 1 loop
+            Expressions.Bouche (P, J, Largeur, L, U, Joint);
+            Exiger (L >= 8 and U <= 214 and L <= U);
+            if R = 0 then Exiger (Joint = 1 and U - L <= 84); end if;
+            if R = 100 then
+               Exiger (Largeur = 39);
+               if J = 0 then Exiger (U - L = 140); end if;
+               if J = 38 then Exiger (Joint = -1); end if;
+            end if;
+         end loop;
       end loop;
    end loop;
    --  Valeurs du canevas HTML des deux profils fournis.

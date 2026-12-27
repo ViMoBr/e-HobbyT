@@ -26,9 +26,12 @@ class Essai(unittest.TestCase):
         for k,_,lo,hi in pi.REGLAGES:
             for n in (lo,hi):
                 b=pi.trame({k:n})
-                self.assertEqual(len(b),12)
-                self.assertEqual(b[pi.NOMS.index(k)],n+(0 if k=='fermeture' else 128))
-                self.assertEqual(b[-2:],somme(b[:10]))
+                self.assertEqual(len(b),13 if k=='arrondi' and n else 12)
+                if k=='arrondi' and n==0:
+                    self.assertEqual(b,pi.trame({}))
+                    continue
+                self.assertEqual(b[pi.NOMS.index(k)],n+(0 if k in ('fermeture','arrondi') else 128))
+                self.assertEqual(b[-2:],somme(b[:-2]))
             for n in (lo-1,hi+1,False,1.5):
                 with self.assertRaises(ValueError):
                     pi.trame({k:n})
@@ -36,7 +39,20 @@ class Essai(unittest.TestCase):
             pi.trame({'couleur':1})
         self.assertEqual(pi.trame({'y':-20})[2],pi.trame({'y':19})[2])
         for p in pi.PRESETS.values():
-            self.assertEqual(len(pi.trame(p)),12)
+            self.assertEqual(len(pi.trame(p)),13 if p.get('arrondi') else 12)
+
+    def test_asymetrie(self):
+        g,d=pi.paire({'haut':-4,'droite':{'arrondi':89},'gauche':{'fermeture':100}})
+        self.assertEqual(g,pi.pose(haut=-4,fermeture=100))
+        self.assertEqual(d,pi.pose(haut=-4,arrondi=89))
+        for invalide in [3, {'droite':None}, {'gauche':{'inconnu':3}}, {'arrondi':101}]:
+            with self.assertRaises(ValueError):
+                pi.paire(invalide)
+        duo=pi.Duo({0:None,1:None})
+        duo.versions={0:b'4',1:b'3'}
+        with self.assertRaisesRegex(ValueError,'R3'):
+            duo.jouer({'arrondi':100})
+
 
     def test_ports(self):
         self.dialogue(False)
@@ -49,16 +65,18 @@ class Essai(unittest.TestCase):
         erreurs=[]
         dernier=threading.Event()
         pret=[False,False]
+        coin={'sourire':4,'gauche':{'fermeture':100},'droite':{'arrondi':100}}
         def carte(s):
             try:
                 fd=fds[s][0]
                 self.assertEqual(recevoir(fd,1),b'v')
-                os.write(fd,bytes([51,s]))
-                for cmd,p in [(b'G',{'x':12}),(b'B',pi.PRESETS['joie']),(b'Z',{})]:
-                    self.assertEqual(recevoir(fd,1),b'@')
+                os.write(fd,bytes([51+s,s]))
+                for cmd,p in [(b'G',{'x':12}),(b'B',pi.PRESETS['joie']),(b'G',coin),(b'Z',{})]:
+                    q=pi.paire(p)[s]
+                    self.assertEqual(recevoir(fd,1),b'&' if q['arrondi'] else b'@')
                     os.write(fd,bytes([82,s]))
-                    msg=recevoir(fd,12)
-                    self.assertEqual(msg,pi.trame(p))
+                    msg=recevoir(fd,13 if q['arrondi'] else 12)
+                    self.assertEqual(msg,pi.trame(q))
                     if s==1:
                         time.sleep(.025)
                     if refus:
@@ -84,6 +102,7 @@ class Essai(unittest.TestCase):
                     duo.jouer({'x':12})
                     duo.jouer({'x':12})
                     duo.jouer(pi.PRESETS['joie'],b'B')
+                    duo.jouer(coin)
             if refus:
                 with self.assertRaisesRegex(ValueError,'refusée'):suite()
             else:suite()

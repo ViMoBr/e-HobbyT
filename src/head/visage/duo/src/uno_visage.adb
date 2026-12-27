@@ -207,9 +207,12 @@ procedure UNO_Visage is
    --  segments. La bande du sourcil ne recouvre jamais celle de l'oeil.
    procedure Reperes (P : Expressions.Pose; Complet : Boolean) is
       A, B, H, U, L, Fin, M, X, T, D : Integer;
+      W, Ancienne, Derniere : Integer;
+      Ancien_Joint, Demi_Joint : Integer := 1;
       procedure Tracer (Levres : Boolean) is
       begin
-         if not Complet and A = H and B = U then return; end if;
+         if not Complet and A = H and B = U
+           and Ancien_Joint = Demi_Joint then return; end if;
          L := H; Fin := U; M := (H + U) / 2;
          if not Complet then
             if A < L then L := A; end if;
@@ -223,7 +226,7 @@ procedure UNO_Visage is
          for Y in L .. Fin loop
             if Y < H or Y > U then Point (Peau);
             elsif not Levres then Point (Sourcil);
-            elsif abs (Y - M) <= 1 then Point (Joint);
+            elsif abs (Y - M) <= Demi_Joint then Point (Joint);
             else Point (Levre);
             end if;
          end loop;
@@ -240,13 +243,24 @@ procedure UNO_Visage is
          end loop;
       end if;
       if Complet or P.Lev_Sup /= Courante.Lev_Sup or P.Lev_Inf /= Courante.Lev_Inf
-        or P.Sourire /= Courante.Sourire then
-         for J in 0 .. V (15) - 1 loop
+        or P.Sourire /= Courante.Sourire or P.Arrondi /= Courante.Arrondi then
+         W := Expressions.Largeur_Bouche (P);
+         Ancienne := Expressions.Largeur_Bouche (Courante);
+         Derniere := W;
+         if Ancienne > W then Derniere := Ancienne; end if;
+         for J in 0 .. Derniere - 1 loop
             X := 319 - J;
-            T := Controle.Bord (168, J, V (15));
-            D := Controle.Bord (169, J, V (15));
-            Expressions.Bouche (Courante, J, T, D, A, B);
-            Expressions.Bouche (P, J, T, D, H, U);
+            --  Un intervalle vide evite de lire au-dela du contour.
+            if J < Ancienne then
+               Expressions.Bouche (Courante, J, Ancienne, A, B, Ancien_Joint);
+            else
+               A := 215; B := 7; Ancien_Joint := -1;
+            end if;
+            if J < W then
+               Expressions.Bouche (P, J, W, H, U, Demi_Joint);
+            else
+               H := 215; U := 7; Demi_Joint := -1;
+            end if;
             Tracer (True);
          end loop;
       end if;
@@ -403,7 +417,7 @@ procedure UNO_Visage is
    end Recevoir;
 
    --  @ demande une preparation. Aucun changement avant le top commun.
-   procedure Animation is
+   procedure Animation (Etendue : Boolean) is
       Debut_Trame : constant Tic := Heure;
       B : Octet;
       S1, S2 : Integer := 0;
@@ -426,7 +440,9 @@ procedure UNO_Visage is
    begin
       Envoyer (16#52#);
       Envoyer (Profil.Donnees (1));
+      T (10) := 0;
       for I in T'Range loop
+         exit when I = 10 and not Etendue;
          Lire;
          if not Bon then Envoyer (21); return; end if;
          T (I) := B;
@@ -470,12 +486,12 @@ begin
       if Status >= 128 then
          Requete := Data;
          if Requete = 16#76# then
-            Envoyer (16#33#);
+            Envoyer (16#34#);
             Envoyer (Profil.Donnees (1));
          elsif Requete = 16#21# then
             Bilan;
-         elsif Requete = 16#40# then
-            Animation;
+         elsif Requete = 16#40# or Requete = 16#26# then
+            Animation (Requete = 16#26#);
             Quarts := 0;
             Debut := Heure;
          elsif Requete = 16#3F# then
