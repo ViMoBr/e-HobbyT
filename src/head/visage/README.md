@@ -4,6 +4,10 @@
 
 Le visage tient dans **44 nombres de référence, 4 couleurs et 10 variations**. Les deux tensions labiales appartiennent à la référence. Chaque Arduino peut conserver l’identité du personnage et recevoir uniquement son expression courante pendant l’animation.
 
+## Visage sur deux cartes UNO
+
+[Le montage à deux dalles](duo/) ajoute un aperçu à l’échelle des écrans, l’export des deux profils et le pilotage par USB. Le premier essai mono-écran reste disponible dans [uno/](uno/).
+
 ## Essai sur ordinateur
 
 Ouvrir [visage.html](visage.html) depuis la copie locale du dépôt. Sous Ubuntu, depuis la racine du projet, on peut lancer le générateur ainsi.

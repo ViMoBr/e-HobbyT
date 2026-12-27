@@ -1,0 +1,1236 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>e-HobbyT · Visage paramétrique — Bézier</title>
+<style>
+:root {
+  --bg:#0e0e12; --panel:#16161c; --panel2:#1c1c24;
+  --border:rgba(255,255,255,0.07); --border2:rgba(255,255,255,0.18);
+  --text:#e8e8f0; --muted:#6b6b80; --accent:#7c6dfa; --accent2:#fa6d9a;
+  --green:#4ade80; --yellow:#fbbf24;
+  --mono:'DM Mono',monospace; --sans:'Space Grotesk',sans-serif;
+}
+*{box-sizing:border-box;margin:0;padding:0;}
+body{background:var(--bg);color:var(--text);font-family:var(--sans);font-size:12px;height:100vh;overflow:hidden;display:flex;flex-direction:column;}
+header{display:flex;align-items:center;gap:12px;padding:7px 16px;border-bottom:1px solid var(--border);flex-shrink:0;}
+header h1{font-family:var(--mono);font-size:12px;font-weight:400;color:var(--muted);letter-spacing:.08em;}
+header h1 span{color:var(--accent);}
+.tag{font-family:var(--mono);font-size:10px;padding:2px 6px;border-radius:3px;border:1px solid var(--border2);color:var(--muted);}
+button.tag{background:transparent;cursor:pointer;}
+button.tag:hover{color:var(--text);border-color:var(--accent);}
+#saveStatus{margin-left:auto;}
+.main{display:flex;flex:1;overflow:hidden;}
+
+/* ── PANELS ── */
+.side{width:370px;flex-shrink:0;display:flex;flex-direction:column;overflow:hidden;}
+.side.left{border-right:1px solid var(--border);}
+.side.right{border-left:1px solid var(--border);}
+.tabs{display:flex;border-bottom:1px solid var(--border);flex-shrink:0;}
+.tab{flex:1;padding:7px;font-family:var(--mono);font-size:10px;letter-spacing:.06em;text-align:center;cursor:pointer;color:var(--muted);border:none;background:transparent;border-bottom:2px solid transparent;transition:all .15s;}
+.tab.active{color:var(--accent);border-bottom-color:var(--accent);}
+.tab-content{flex:1;overflow-y:auto;padding:10px;display:none;flex-direction:column;gap:8px;}
+.tab-content.active{display:flex;}
+.section{background:var(--panel);border:1px solid var(--border);border-radius:6px;padding:9px 11px;}
+.stitle{font-family:var(--mono);font-size:9px;color:var(--accent);letter-spacing:.12em;text-transform:uppercase;margin-bottom:8px;}
+.stitle.green{color:var(--green);}
+
+/* ── CONTROLS ── */
+.ctrl{display:flex;align-items:center;gap:6px;margin-bottom:5px;}
+.ctrl:last-child{margin-bottom:0;}
+.ctrl label{font-size:11px;color:white;min-width:105px;flex-shrink:0;line-height:1.2;}
+
+.ctrl input[type=range]{flex:1;height:3px;-webkit-appearance:none;background:var(--border2);border-radius:2px;outline:none;cursor:pointer;}
+.ctrl input[type=range]::-webkit-slider-thumb{-webkit-appearance:none;width:12px;height:12px;border-radius:50%;background:var(--accent);cursor:pointer;}
+.ctrl input[type=range].green-thumb::-webkit-slider-thumb{background:var(--green);}
+.ctrl input[type=range].yellow-thumb::-webkit-slider-thumb{background:var(--yellow);}
+.val{font-family:var(--mono);font-size:10px;color:var(--text);min-width:30px;text-align:right;}
+.divider{height:1px;background:var(--border);margin:4px 0;}
+.sub{font-size:10px;color:var(--muted);font-family:var(--mono);letter-spacing:.05em;margin-bottom:4px;margin-top:6px;}
+
+/* ── CENTER ── */
+.center{flex:1;display:flex;flex-direction:column;align-items:center;justify-content:center;}
+canvas{border-radius:6px;display:block;}
+.canvas-info{margin-top:6px;font-family:var(--mono);font-size:10px;color:var(--muted);}
+
+::-webkit-scrollbar{width:3px;}
+::-webkit-scrollbar-thumb{background:var(--border2);border-radius:2px;}
+header{flex-wrap:wrap;gap:6px 10px}
+.center{min-width:0;min-height:0;padding:12px;overflow:auto}
+.center canvas{max-width:100%;height:auto;flex-shrink:0}
+.center .modes{display:flex;flex-wrap:wrap;gap:10px 18px;justify-content:center;margin:14px 0;font:11px var(--mono);color:var(--text)}
+.modes label{display:flex;align-items:center;gap:6px;cursor:pointer}
+.modes input{accent-color:var(--accent)}
+.canvas-info{text-align:center;line-height:1.5;color:#a6a6bb}
+.tag,header h1,.sub{color:#aaaabe}
+.stitle:not(.green),.tab.active,header h1 span{color:#a397ff}
+.ctrl input[type=range]{min-width:30px}
+.ctrl label{min-width:118px}
+input[type=range]:focus-visible{outline:2px solid #c9c4ff;outline-offset:4px}
+#fc.split{border-radius:0}
+@media (max-width:1150px){
+  .side{width:30%}
+  .ctrl label{min-width:98px}
+}
+@media (max-width:900px){
+  body{height:auto;overflow:auto}
+  .main{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));overflow:visible}
+  .side{width:auto;overflow:visible}
+  .center{grid-area:1/1/2/3;background:var(--bg);position:sticky;top:0;z-index:2;padding:6px}
+  .center canvas{max-height:34vh;object-fit:contain}
+  .center .modes{margin:5px 0}
+}
+@media (max-width:600px){
+  .main{display:flex;flex-direction:column}
+  .center{order:-1}
+}
+
+:root{--sans:system-ui,sans-serif;--mono:ui-monospace,monospace;--muted:#a9adbf}
+header{padding:10px 14px}button.tag{padding:5px 8px;color:#dedeee}.tab-content{min-height:0}
+.center{justify-content:safe center}.center canvas{max-height:54vh;object-fit:contain}
+.scope{font:10px var(--mono);letter-spacing:.08em;color:#adb4ca;margin:0 auto 13px;text-align:center}
+.commandes{display:flex;align-items:center;justify-content:center;flex-wrap:wrap;gap:12px;margin:12px 0}
+#mesures,#infoUNO{font:11px/1.6 var(--mono);text-align:center}
+#sortie,select{font:600 12px var(--sans);padding:8px 11px;border:0;border-radius:6px;cursor:pointer}
+#sortie{background:#a7e9d1;color:#122821}#sortie:disabled{opacity:.4;cursor:default}
+select{background:#262a36;color:white}.note{font:11px/1.5 var(--sans);color:#afb6cb;text-align:center;max-width:440px}
+@media(max-width:900px){.center{position:static}.center canvas{max-height:40vh}.scope{margin-top:8px}}
+</style>
+</head>
+<body>
+<header>
+  <h1>e-HobbyT <span> / </span> Visage UNO</h1>
+  <span class="tag">2 × 320 × 480</span>
+  <span class="tag">30 mm</span>
+  <button class="tag" type="button" onclick="saveSliderSettings()">sauvegarder paramètres</button>
+  <button class="tag" type="button" onclick="loadSliderSettings()">relire paramètres</button>
+  <button class="tag" type="button" onclick="saveSliderSettingsToJsonFile()">sauver JSON</button>
+  <button class="tag" type="button" onclick="chooseSliderSettingsJsonFile()">relire JSON</button>
+  <button class="tag" type="button" onclick="exportAda()" title="Exporter la référence, les couleurs et les variations des curseurs">export Ada 83</button>
+  <input id="settingsJsonFile" type="file" accept="application/json,.json" style="display:none" onchange="loadSliderSettingsFromJsonFile(this)">
+  <span class="tag" id="saveStatus">non sauvegardé</span>
+</header>
+<div class="main">
+
+<!-- ══ GAUCHE : référence ══ -->
+<div class="side left">
+  <div class="tabs">
+    <button class="tab active" onclick="switchTab('left',0,this)">VISAGE &amp; YEUX</button>
+  </div>
+
+  <!-- Onglet 0 : visage yeux -->
+
+  <div class="tab-content active" id="ltab0">
+
+    <div class="section">
+      <div class="stitle green">CONTOUR VISAGE</div>
+      <div class="ctrl"><label>Tempe X</label><input type="range" id="r_temp_x" min="80" max="240" value="209" step="1"><span class="val" id="r_temp_x_v">209</span></div>
+      <div class="ctrl"><label>Tempe Y</label><input type="range" id="r_temp_y" min="40" max="200" value="69" step="1"><span class="val" id="r_temp_y_v">69</span></div>
+      <div class="divider"></div>
+      <div class="sub">Tangente temporale - arc front</div>
+      <div class="ctrl"><label>Utg dx</label><input type="range" id="r_front_tg_dx" min="0" max="128" value="35" step="1"><span class="val" id="r_front_tg_dx_v">35</span></div>
+      <div class="ctrl"><label>Utg dy</label><input type="range" id="r_front_tg_dy" min="0" max="128" value="128" step="1"><span class="val" id="r_front_tg_dy_v">128</span></div>
+      <div class="sub">Tangente temporale - arc menton</div>
+      <div class="ctrl"><label>Dtg dx</label><input type="range" id="r_menton_tg_dx" min="0" max="128" value="64" step="1"><span class="val" id="r_menton_tg_dx_v">64</span></div>
+      <div class="ctrl"><label>Dtg dy</label><input type="range" id="r_menton_tg_dy" min="0" max="128" value="125" step="1"><span class="val" id="r_menton_tg_dy_v">125</span></div>
+      <div class="ctrl"><label>Couleur peau</label>
+        <div id="bgColors" style="display:flex;gap:4px;flex-wrap:wrap;flex:1"></div>
+      </div>
+    </div>
+
+    <div class="section">
+      <div class="stitle green">YEUX (symétrique)</div>
+      <div class="ctrl"><label>Exo X</label><input type="range" id="r_exo_x" min="40" max="160" value="100" step="1"><span class="val" id="r_exo_x_v">100</span></div>
+      <div class="ctrl"><label>Endo X</label><input type="range" id="r_endo_x" min="10" max="100" value="48" step="1"><span class="val" id="r_endo_x_v">48</span></div>
+      <div class="ctrl"><label>Oeil Y</label><input type="range" id="r_eye_y" min="60" max="180" value="130" step="1"><span class="val" id="r_eye_y_v">130</span></div>
+      <div class="ctrl"><label>Inclinaison Δ</label><input type="range" class="green-thumb" id="d_eye_cant" min="-15" max="15" value="0" step="1"><span class="val" id="d_eye_cant_v">0</span></div>
+      <div class="divider"></div>
+
+  <!-- CONTOUR OEIL -->
+
+      <div class="sub">Tangentes Exocanthus (dérivées)</div>
+      <div class="ctrl"><label>Exo Utg dx</label><input type="range" id="r_exo_utg_dx" min="0" max="128" value="18" step="1"><span class="val" id="r_exo_utg_dx_v">18</span></div>
+      <div class="ctrl"><label>Exo Utg dy</label><input type="range" id="r_exo_utg_dy" min="-128" max="128" value="90" step="1"><span class="val" id="r_exo_utg_dy_v">90</span></div>
+      <div class="ctrl"><label>Exo Dtg dx</label><input type="range" id="r_exo_dtg_dx" min="0" max="128" value="18" step="1"><span class="val" id="r_exo_dtg_dx_v">18</span></div>
+      <div class="ctrl"><label>Exo Dtg dy</label><input type="range" id="r_exo_dtg_dy" min="-128" max="128" value="8" step="1"><span class="val" id="r_exo_dtg_dy_v">8</span></div>
+      <div class="sub">Tangentes Endocanthus</div>
+      <div class="ctrl"><label>Endo Utg dx</label><input type="range" id="r_endo_utg_dx" min="0" max="128" value="18" step="1"><span class="val" id="r_endo_utg_dx_v">18</span></div>
+      <div class="ctrl"><label>Endo Utg dy</label><input type="range" id="r_endo_utg_dy" min="-128" max="128" value="-8" step="1"><span class="val" id="r_endo_utg_dy_v">-8</span></div>
+      <div class="ctrl"><label>Endo Dtg dx</label><input type="range" id="r_endo_dtg_dx" min="0" max="128" value="18" step="1"><span class="val" id="r_endo_dtg_dx_v">18</span></div>
+      <div class="ctrl"><label>Endo Dtg dy</label><input type="range" id="r_endo_dtg_dy" min="-128" max="128" value="44" step="1"><span class="val" id="r_endo_dtg_dy_v">44</span></div>
+    </div>
+
+    <div class="section">
+      <div class="stitle green">OCULAIRE</div>
+      <div class="ctrl"><label>Rayon iris</label><input type="range" id="r_iris_r" min="5" max="35" value="16" step="1"><span class="val" id="r_iris_r_v">16</span></div>
+      <div class="ctrl"><label>Couleur iris</label>
+        <div id="irisColors" style="display:flex;gap:4px;flex-wrap:wrap;flex:1"></div>
+      </div>
+      <div class="ctrl"><label>Rayon pupille</label><input type="range" id="r_pupil_r" min="2" max="30" value="9" step="1"><span class="val" id="r_pupil_r_v">9</span></div>
+      <div class="ctrl"><label>Anneau iris</label><input type="range" id="r_ring" min="0" max="8" value="3" step="1"><span class="val" id="r_ring_v">3</span></div>
+      <div class="ctrl"><label>Reflet</label><input type="range" id="r_reflet" min="0" max="100" value="70" step="1"><span class="val" id="r_reflet_v">70</span></div>
+      <div class="divider"></div>
+
+      <div class="stitle blue">mouvement REGARD</div>
+      <div class="ctrl"><label>Pupille X Δ</label><input type="range" class="green-thumb" id="d_pupil_x" min="-14" max="14" value="0" step="1"><span class="val" id="d_pupil_x_v">0</span></div>
+      <div class="ctrl"><label>Pupille Y Δ</label><input type="range" class="green-thumb" id="d_pupil_y" min="-10" max="10" value="0" step="1"><span class="val" id="d_pupil_y_v">0</span></div>
+      <div class="stitle blue">PAUPIÈRES</div>
+      <div class="ctrl" title="0 = œil de référence, 100 = œil fermé"><label>Fermeture Δ (%)</label><input type="range" class="green-thumb" id="d_eye_close" min="0" max="100" value="0" step="1"><span class="val" id="d_eye_close_v">0</span></div>
+      <div class="stitle blue">PUPILLE</div>
+      <div class="ctrl"><label>Rayon Δ</label><input type="range" class="green-thumb" id="d_pupil_r" min="-8" max="8" value="0" step="1"><span class="val" id="d_pupil_r_v">0</span></div>
+
+    </div>
+
+  </div>
+
+</div>
+
+<!-- ══ CENTRE ══ -->
+<div class="center">
+  <div class="scope">VUE DE FACE &nbsp; / &nbsp; GAUCHE ET DROITE DE L’OBSERVATEUR</div>
+  <canvas id="fc" width="480" height="320"></canvas>
+  <div class="canvas-info" id="canvasInfo">480 × 320 — Bézier cubiques</div>
+  <div class="modes">
+    <label title="Masquer temporairement les variations sans changer leurs valeurs"><input type="checkbox" id="referenceOnly" onchange="drawFace()">Référence seule (Δ = 0)</label>
+    <label title="Deux dalles 50 × 75 mm et un nez de 14 mm"><input type="checkbox" id="dual" checked onchange="drawFace()">Aperçu UNO</label>
+    <label title="Clignement aléatoire toutes les 2 à 6 s ; suspendu en mode référence seule"><input type="checkbox" id="autoBlink" checked>Clignement de l’aperçu</label>
+    <button class="tag" type="button" onclick="blink()">cligner</button>
+  </div>
+  <div id="mesures"></div>
+  <div id="infoUNO" role="status"></div>
+  <div class="commandes">
+    <label>Clignement UNO &nbsp;<select id="periode" onchange="drawFace()">
+    <option value="0">arrêt</option><option value="2">2 s</option><option value="3">3 s</option>
+    <option value="4" selected>4 s</option><option value="5">5 s</option><option value="6">6 s</option><option value="8">8 s</option></select></label>
+    <button id="sortie" type="button" onclick="exporterUNO()">Exporter les deux côtés ↓</button>
+  </div>
+  <div class="note">Le JSON conserve les réglages. Le fichier .ehv contient les deux profils bornés, variations comprises. Le contour du crâne est réservé au dessin classique.</div>
+</div>
+
+<!-- ══ DROITE : incréments expression ══ -->
+<div class="side right">
+  <div class="tabs">
+    <button class="tab active" onclick="switchTab('right',0,this)">SOURCILS - BOUCHE</button>
+  </div>
+
+  <div class="tab-content active" id="rtab0">
+
+    <div class="section">
+
+  <!-- CONTOUR SOURCIL -->
+
+      <div class="stitle green">CONTOUR SOURCILS (symétrique)</div>
+      <div class="ctrl"><label>Ext X</label><input type="range" id="r_bext_x" min="40" max="160" value="104" step="1"><span class="val" id="r_bext_x_v">104</span></div>
+      <div class="ctrl"><label>Int X</label><input type="range" id="r_bint_x" min="10" max="100" value="44" step="1"><span class="val" id="r_bint_x_v">44</span></div>
+      <div class="ctrl"><label>Sourcil Y</label><input type="range" id="r_brow_y" min="40" max="140" value="100" step="1"><span class="val" id="r_brow_y_v">100</span></div>
+      <div class="divider"></div>
+
+      <div class="sub">Tangentes Ext (bande)</div>
+      <div class="ctrl"><label>Ext Utg dx</label><input type="range" id="r_bext_utg_dx" min="0" max="128" value="54" step="1"><span class="val" id="r_bext_utg_dx_v">54</span></div>
+      <div class="ctrl"><label>Ext Utg dy</label><input type="range" id="r_bext_utg_dy" min="-128" max="128" value="42" step="1"><span class="val" id="r_bext_utg_dy_v">42</span></div>
+      <div class="ctrl"><label>Ext Dtg dx</label><input type="range" id="r_bext_dtg_dx" min="0" max="128" value="60" step="1"><span class="val" id="r_bext_dtg_dx_v">60</span></div>
+      <div class="ctrl"><label>Ext Dtg dy</label><input type="range" id="r_bext_dtg_dy" min="-128" max="128" value="-33" step="1"><span class="val" id="r_bext_dtg_dy_v">-33</span></div>
+
+      <div class="sub">Tangentes Int (bande)</div>
+      <div class="ctrl"><label>Int Utg dx</label><input type="range" id="r_bint_utg_dx" min="0" max="128" value="14" step="1"><span class="val" id="r_bint_utg_dx_v">14</span></div>
+      <div class="ctrl"><label>Int Utg dy</label><input type="range" id="r_bint_utg_dy" min="-128" max="128" value="-31" step="1"><span class="val" id="r_bint_utg_dy_v">-31</span></div>
+      <div class="ctrl"><label>Int Dtg dx</label><input type="range" id="r_bint_dtg_dx" min="0" max="128" value="0" step="1"><span class="val" id="r_bint_dtg_dx_v">0</span></div>
+      <div class="ctrl"><label>Int Dtg dy</label><input type="range" id="r_bint_dtg_dy" min="-128" max="128" value="5" step="1"><span class="val" id="r_bint_dtg_dy_v">5</span></div>
+
+      <div class="sub">Mouvement symétrique</div>
+      <div class="ctrl" title="Négatif = sourcils levés, positif = sourcils baissés"><label>Sourcil Y Δ</label><input type="range" class="green-thumb" id="d_brow_y" min="-40" max="40" value="0" step="1"><span class="val" id="d_brow_y_v">0</span></div>
+      <div class="ctrl"><label>Angle Δ</label><input type="range" class="green-thumb" id="d_brow_ang" min="-25" max="25" value="5" step="1"><span class="val" id="d_brow_ang_v">5</span></div>
+
+      <div class="ctrl"><label>Couleur sourcils</label>
+        <div id="browColors" style="display:flex;gap:4px;flex-wrap:wrap;flex:1"></div>
+      </div>
+
+    </div>
+
+    <div class="section">
+
+  <!-- BOUCHE -->
+
+      <div class="stitle green">BOUCHE</div>
+      <div class="ctrl"><label>Cheilion X</label><input type="range" id="r_cheil_x" min="20" max="128" value="62" step="1"><span class="val" id="r_cheil_x_v">62</span></div>
+      <div class="ctrl"><label>Cheilion Y</label><input type="range" id="r_cheil_y" min="140" max="255" value="196" step="1"><span class="val" id="r_cheil_y_v">196</span></div>
+      <div class="ctrl"><label>Labial Sup Y</label><input type="range" id="r_lsup_y" min="0" max="320" value="182" step="1"><span class="val" id="r_lsup_y_v">182</span></div>
+      <div class="ctrl"><label>Labial Inf Y</label><input type="range" id="r_linf_y" min="0" max="320" value="212" step="1"><span class="val" id="r_linf_y_v">212</span></div>
+      <div class="divider"></div>
+
+      <div class="sub">Tangentes Cheilion</div>
+      <div class="ctrl"><label>Cheil Utg dx</label><input type="range" id="r_cheil_utg_dx" min="0" max="128" value="20" step="1"><span class="val" id="r_cheil_utg_dx_v">20</span></div>
+      <div class="ctrl"><label>Cheil Utg dy</label><input type="range" id="r_cheil_utg_dy" min="-128" max="128" value="0" step="1"><span class="val" id="r_cheil_utg_dy_v">0</span></div>
+      <div class="ctrl"><label>Cheil Dtg dx</label><input type="range" id="r_cheil_dtg_dx" min="0" max="128" value="20" step="1"><span class="val" id="r_cheil_dtg_dx_v">20</span></div>
+      <div class="ctrl"><label>Cheil Dtg dy</label><input type="range" id="r_cheil_dtg_dy" min="-128" max="128" value="0" step="1"><span class="val" id="r_cheil_dtg_dy_v">0</span></div>
+      <div class="sub">Tangentes labiales · angle et tension</div>
+      <div class="ctrl"><label>Labial Sup angle°</label><input type="range" id="r_lsup_ang" min="-15" max="15" value="0" step="1"><span class="val" id="r_lsup_ang_v">0</span></div>
+      <div class="ctrl" title="Composante horizontale de la tangente, en % de Cheilion X. Ancien tracé à 55 %."><label for="r_lsup_tension">Tension sup. (%)</label><input type="range" id="r_lsup_tension" min="1" max="200" value="55" step="1"><span class="val" id="r_lsup_tension_v">55</span></div>
+      <div class="ctrl"><label>Labial Inf angle°</label><input type="range" id="r_linf_ang" min="-15" max="15" value="0" step="1"><span class="val" id="r_linf_ang_v">0</span></div>
+      <div class="ctrl" title="Composante horizontale de la tangente, en % de Cheilion X. Ancien tracé à 55 %."><label for="r_linf_tension">Tension inf. (%)</label><input type="range" id="r_linf_tension" min="1" max="200" value="120" step="1"><span class="val" id="r_linf_tension_v">120</span></div>
+
+      <div class="sub" style="margin:8px 0 12px;line-height:1.5">100 % = Cheilion X · ancien tracé à 55 %</div>
+  <!-- BOUCHE DELTA -->
+      <div class="stitle blue">mouvement BOUCHE</div>
+      <div class="ctrl"><label>Lèvre sup Y Δ</label><input type="range" class="green-thumb" id="d_lsup_y" min="-128" max="128" value="0" step="1"><span class="val" id="d_lsup_y_v">0</span></div>
+      <div class="ctrl"><label>Lèvre inf Y Δ</label><input type="range" class="green-thumb" id="d_linf_y" min="-128" max="128" value="0" step="1"><span class="val" id="d_linf_y_v">0</span></div>
+      <div class="ctrl" title="Positif = sourire (commissures relevées), négatif = moue"><label>Courbure Δ (+ sourire)</label><input type="range" class="green-thumb" id="d_mouth_curve" min="-30" max="30" value="12" step="1"><span class="val" id="d_mouth_curve_v">12</span></div>
+
+      <div class="ctrl"><label>Couleur bouche</label>
+        <div id="mouthColors" style="display:flex;gap:4px;flex-wrap:wrap;flex:1"></div>
+      </div>
+
+    </div>
+  </div>
+
+</div>
+</div><!-- .main -->
+
+<script>
+const canvas = document.getElementById('fc');
+const ctx    = canvas.getContext('2d');
+const W = 480, H = 320, CX = W/2, CY = H/2;
+
+/* ══ STATE ══ */
+let R = {}; // référence
+let D = {}; // deltas
+let blinkK = 0; // clignement en cours : 0 ouvert, 1 fermé
+
+const irisPalette = ['#7fa6c2', '#52799b', '#7aa071', '#4f7f64', '#a17a42', '#7a5635', '#5a3a25', '#33271f'];
+//const irisPalette = ['#6f8fa6', '#4f6f8f', '#6f8f7a', '#4f7560', '#8a6f45', '#6b4a2f', '#4a3424', '#2f2a24'];
+
+const bgPalette = ['#f2d6c2', '#e4b99b', '#cc9672', '#ad7454', '#8f5a3e', '#70442f', '#543120', '#342016'];
+//const bgPalette = ['#f6d8c3', '#eec3a3', '#dca47f', '#c6865f', '#a96a4c', '#8a4f36', '#633724', '#3f2418'];
+
+const mouthPalette = ['#c25963', '#ad736b', '#c94f56', '#b9434d', '#a63847', '#922f40', '#7d2a3a', '#6b2635'];
+//const mouthPalette = ['#c25963', '#ad736b', '#965d57', '#a84f5f', '#9b3f55', '#8a3048', '#7a2b3d', '#6b2635'];
+//const mouthPalette = ['#c25963', '#ad736b', '#965d57', '#7f4844', '#683936', '#522d2b', '#3b2221', '#251616'];
+
+const browPalette = ['#c9a36b', '#9b7249', '#705035', '#513c28', '#35251d', '#211916', '#141211', '#050505'];
+//const browPalette = ['#d8b27a', '#b58a5a', '#8a6240', '#6b4630', '#4a3022', '#2f211a', '#1c1714', '#0b0a09'];
+
+let irisColor = irisPalette[0];
+let bgColor   = bgPalette[0];
+let mouthColor = '#c25963';
+let browColor   = '#513c28';
+
+/* ══ TABS ══ */
+function switchTab(side, idx, btn) {
+  const prefix = side === 'left' ? 'ltab' : 'rtab';
+  document.querySelectorAll('#' + prefix + '0, #' + prefix + '1')
+    .forEach(el => el.classList.remove('active'));
+  document.getElementById(prefix + idx).classList.add('active');
+  btn.closest('.tabs').querySelectorAll('.tab').forEach(b => b.classList.remove('active'));
+  btn.classList.add('active');
+}
+
+/* ══ CONTROLS ══ */
+function wire(id, obj, key, isFloat) {
+  const el  = document.getElementById(id);
+  const vEl = document.getElementById(id + '_v');
+  obj[key]  = isFloat ? parseFloat(el.value) : parseInt(el.value);
+  el.addEventListener('input', () => {
+    const v = isFloat ? parseFloat(el.value) : parseInt(el.value);
+    obj[key] = v;
+    if (vEl) vEl.textContent = isFloat ? v.toFixed(2) : v;
+    drawFace();
+  });
+}
+
+// Référence
+//wire('r_exo_x','',0); // dummy — on va tout câbler proprement
+const refIds = [
+  ['r_exo_x',R,'exo_x'],['r_endo_x',R,'endo_x'],['r_eye_y',R,'eye_y'],
+  ['r_exo_utg_dx',R,'exo_utg_dx'],['r_exo_utg_dy',R,'exo_utg_dy'],
+  ['r_exo_dtg_dx',R,'exo_dtg_dx'],['r_exo_dtg_dy',R,'exo_dtg_dy'],
+  ['r_endo_utg_dx',R,'endo_utg_dx'],['r_endo_utg_dy',R,'endo_utg_dy'],
+  ['r_endo_dtg_dx',R,'endo_dtg_dx'],['r_endo_dtg_dy',R,'endo_dtg_dy'],
+  ['r_bext_x',R,'bext_x'],['r_bint_x',R,'bint_x'],['r_brow_y',R,'brow_y'],
+  ['r_bext_utg_dx',R,'bext_utg_dx'],['r_bext_utg_dy',R,'bext_utg_dy'],
+  ['r_bext_dtg_dx',R,'bext_dtg_dx'],['r_bext_dtg_dy',R,'bext_dtg_dy'],
+  ['r_bint_utg_dx',R,'bint_utg_dx'],['r_bint_utg_dy',R,'bint_utg_dy'],
+  ['r_bint_dtg_dx',R,'bint_dtg_dx'],['r_bint_dtg_dy',R,'bint_dtg_dy'],
+  ['r_cheil_x',R,'cheil_x'],['r_cheil_y',R,'cheil_y'],
+  ['r_lsup_y',R,'lsup_y'],['r_linf_y',R,'linf_y'],
+  ['r_cheil_utg_dx',R,'cheil_utg_dx'],['r_cheil_utg_dy',R,'cheil_utg_dy'],
+  ['r_cheil_dtg_dx',R,'cheil_dtg_dx'],['r_cheil_dtg_dy',R,'cheil_dtg_dy'],
+  ['r_lsup_ang',R,'lsup_ang'],['r_linf_ang',R,'linf_ang'],
+  ['r_lsup_tension',R,'lsup_tension'],['r_linf_tension',R,'linf_tension'],
+  ['r_temp_x',R,'temp_x'],['r_temp_y',R,'temp_y'],
+  ['r_front_tg_dx',R,'front_tg_dx'],['r_front_tg_dy',R,'front_tg_dy'],
+  ['r_menton_tg_dx',R,'menton_tg_dx'],['r_menton_tg_dy',R,'menton_tg_dy'],
+  ['r_iris_r',R,'iris_r'],['r_pupil_r',R,'pupil_r'],
+  ['r_ring',R,'ring'],['r_reflet',R,'reflet'],
+];
+const deltaIds = [
+  ['d_brow_y',D,'brow_y'],['d_brow_ang',D,'brow_ang'],
+  ['d_eye_cant',D,'eye_cant'],['d_eye_close',D,'eye_close'],
+  ['d_lsup_y',D,'lsup_y'],['d_linf_y',D,'linf_y'],['d_mouth_curve',D,'mouth_curve'],
+  ['d_pupil_x',D,'pupil_x'],['d_pupil_y',D,'pupil_y'],['d_pupil_r',D,'pupil_r'],
+];
+
+function wireAll(list) {
+  list.forEach(args => {
+    const [id, obj, key, isFloat] = args;
+    const el  = document.getElementById(id);
+    const vEl = document.getElementById(id + '_v');
+    if (!el) return;
+    const label = el.parentElement?.querySelector('label');
+    if (label) label.htmlFor = id;
+    obj[key] = isFloat ? parseFloat(el.value) : parseInt(el.value);
+    el.addEventListener('input', () => {
+      const v = isFloat ? parseFloat(el.value) : parseInt(el.value);
+      obj[key] = v;
+      if (vEl) vEl.textContent = isFloat ? v.toFixed(1) : v;
+      drawFace();
+    });
+  });
+}
+wireAll(refIds);
+wireAll(deltaIds);
+
+/* ══ SWATCHES ══ */
+function buildSwatches(cid, palette, getCurrent, setCurrent) {
+  const cont = document.getElementById(cid);
+  palette.forEach(hex => {
+    const sw = document.createElement('div');
+    sw.dataset.color = hex;
+    sw.style.cssText = `width:16px;height:16px;border-radius:50%;background:${hex};cursor:pointer;border:2px solid ${getCurrent()===hex?'#fff':'transparent'};flex-shrink:0;transition:transform .1s`;
+    sw.addEventListener('click', () => {
+      setCurrent(hex);
+      updateSwatchSelection(cid, hex);
+      drawFace();
+    });
+    cont.appendChild(sw);
+  });
+}
+
+function updateSwatchSelection(cid, hex) {
+  const cont = document.getElementById(cid);
+  if (!cont) return;
+  cont.querySelectorAll('div').forEach(sw => {
+    sw.style.borderColor = sw.dataset.color === hex ? '#fff' : 'transparent';
+  });
+}
+
+function setFaceColor(name, hex) {
+  if (typeof hex !== 'string' || !/^#[0-9a-fA-F]{6}$/.test(hex)) return false;
+
+  switch (name) {
+    case 'iris':
+      irisColor = hex;
+      updateSwatchSelection('irisColors', hex);
+      return true;
+    case 'background':
+      bgColor = hex;
+      updateSwatchSelection('bgColors', hex);
+      return true;
+    case 'mouth':
+      mouthColor = hex;
+      updateSwatchSelection('mouthColors', hex);
+      return true;
+    case 'brow':
+      browColor = hex;
+      updateSwatchSelection('browColors', hex);
+      return true;
+    default:
+      return false;
+  }
+}
+
+function collectFaceColors() {
+  return {
+    iris: irisColor,
+    background: bgColor,
+    mouth: mouthColor,
+    brow: browColor
+  };
+}
+
+function applyFaceColors(colors) {
+  if (!colors) return;
+  setFaceColor('iris', colors.iris);
+  setFaceColor('background', colors.background);
+  setFaceColor('mouth', colors.mouth);
+  setFaceColor('brow', colors.brow);
+}
+
+buildSwatches('irisColors', irisPalette, ()=>irisColor, v=>{ irisColor=v; });
+buildSwatches('bgColors',   bgPalette,   ()=>bgColor,   v=>{ bgColor=v; });
+buildSwatches('mouthColors', mouthPalette, ()=>mouthColor, v=>{ mouthColor=v; });
+buildSwatches('browColors',  browPalette,   ()=>browColor,   v=>{ browColor=v; });
+
+/* ══ SAUVEGARDE / RELECTURE DES CURSEURS ══ */
+const sliderStorageKey = 'eHobbyT.UNO.v1';
+
+function setSaveStatus(txt) {
+  const el = document.getElementById('saveStatus');
+  if (el) el.textContent = txt;
+}
+
+function collectSliderSettings() {
+  const values = {};
+  document.querySelectorAll('input[type=range][id]').forEach(el => {
+    values[el.id] = el.value;
+  });
+  return {
+    version: 3,
+    uno: {periode: Number(document.getElementById("periode").value)},
+    savedAt: new Date().toISOString(),
+    values,
+    colors: collectFaceColors()
+  };
+}
+
+function saveSliderSettings() {
+  const data = collectSliderSettings();
+  try {
+    localStorage.setItem(sliderStorageKey, JSON.stringify(data));
+    setSaveStatus('sauvegardé');
+  } catch {
+    setSaveStatus('stockage indisponible · utiliser JSON');
+  }
+}
+
+function applySliderSettingsData(data) {
+  if (!data || !data.values || typeof data.values !== 'object' || Array.isArray(data.values)) {
+    setSaveStatus('sauvegarde invalide');
+    return false;
+  }
+
+  // Les anciens fichiers v2 utilisaient deux coefficients fixes de 0,55.
+  const values = {r_lsup_tension:55, r_linf_tension:55,
+                  d_brow_y:0, d_eye_close:0, ...data.values};
+  // Avant la version 3, la courbure écartait seulement les lèvres de |courbure|.
+  // On reporte cet écart sur les deux lèvres : l'ancien tracé est conservé.
+  if (!(data.version >= 3)) {
+    const c = Math.abs(Number(values.d_mouth_curve) || 0);
+    values.d_lsup_y = (Number(values.d_lsup_y) || 0) - c;
+    values.d_linf_y = (Number(values.d_linf_y) || 0) + c;
+    values.d_mouth_curve = 0;
+  }
+  for (const [id, obj, key] of [...refIds, ...deltaIds]) {
+    if (!Object.prototype.hasOwnProperty.call(values, id)) continue;
+    const value = Number(values[id]);
+    if (!Number.isFinite(value)) continue;
+    const el = document.getElementById(id);
+    el.value = value; // le navigateur borne et arrondit selon le curseur
+    obj[key] = Number(el.value);
+    document.getElementById(id + '_v').textContent = el.value;
+  }
+
+  // Compatibilité ascendante : les anciens JSON sans champ "colors"
+  // restent relisibles ; les nouveaux restaurent aussi les couleurs.
+  applyFaceColors(data.colors);
+  document.getElementById('periode').value = [0,2,3,4,5,6,8].includes(data.uno?.periode)?data.uno.periode:4;
+
+  drawFace();
+  return true;
+}
+
+function loadSliderSettings() {
+  let raw;
+  try {
+    raw = localStorage.getItem(sliderStorageKey);
+  } catch {
+    setSaveStatus('stockage indisponible · utiliser JSON');
+    return;
+  }
+  if (!raw) {
+    setSaveStatus('aucune sauvegarde');
+    return;
+  }
+
+  let data;
+  try {
+    data = JSON.parse(raw);
+  } catch (e) {
+    setSaveStatus('sauvegarde illisible');
+    return;
+  }
+
+  if (applySliderSettingsData(data)) setSaveStatus('relu');
+}
+
+function defaultSettingsJsonName() {
+  const d = new Date();
+  const pad = n => String(n).padStart(2, '0');
+  return 'robot_face_params_' +
+    d.getFullYear() + pad(d.getMonth()+1) + pad(d.getDate()) + '_' +
+    pad(d.getHours()) + pad(d.getMinutes()) + pad(d.getSeconds()) + '.json';
+}
+
+async function saveSliderSettingsToJsonFile() {
+  const data = collectSliderSettings();
+  const json = JSON.stringify(data, null, 2);
+  const blob = new Blob([json], {type:'application/json'});
+  const name = defaultSettingsJsonName();
+
+  if (window.showSaveFilePicker) {
+    try {
+      const handle = await window.showSaveFilePicker({
+        suggestedName: name,
+        types: [{
+          description: 'Paramètres Robot Face JSON',
+          accept: {'application/json': ['.json']}
+        }]
+      });
+      const writable = await handle.createWritable();
+      await writable.write(blob);
+      await writable.close();
+      setSaveStatus('JSON sauvegardé');
+      return;
+    } catch (e) {
+      if (e && e.name === 'AbortError') {
+        setSaveStatus('sauvegarde annulée');
+        return;
+      }
+      // Si l’API échoue, on retombe sur le téléchargement standard.
+    }
+  }
+
+  const a = document.createElement('a');
+  a.href = URL.createObjectURL(blob);
+  a.download = name;
+  document.body.appendChild(a);
+  a.click();
+  a.remove();
+  URL.revokeObjectURL(a.href);
+  setSaveStatus('JSON téléchargé');
+}
+
+function chooseSliderSettingsJsonFile() {
+  const input = document.getElementById('settingsJsonFile');
+  if (!input) return;
+  input.value = '';
+  input.click();
+}
+
+function loadSliderSettingsFromJsonFile(input) {
+  const file = input && input.files && input.files[0];
+  if (!file) return;
+
+  const reader = new FileReader();
+  reader.onload = () => {
+    let data;
+    try {
+      data = JSON.parse(reader.result);
+    } catch (e) {
+      setSaveStatus('JSON illisible');
+      return;
+    }
+
+    if (applySliderSettingsData(data)) {
+      try {
+        localStorage.setItem(sliderStorageKey, JSON.stringify(collectSliderSettings()));
+        setSaveStatus('JSON relu');
+      } catch {
+        setSaveStatus('JSON relu · stockage local indisponible');
+      }
+    }
+  };
+  reader.onerror = () => setSaveStatus('lecture JSON impossible');
+  reader.readAsText(file);
+}
+
+try {
+  if (localStorage.getItem(sliderStorageKey)) setSaveStatus('sauvegarde disponible');
+} catch {
+  setSaveStatus('stockage indisponible · utiliser JSON');
+}
+
+// Spécification autonome. Les noms des composantes suivent ceux du JSON.
+// Aucune hypothèse sur le rangement mémoire des records pour la liaison série.
+function adaSource() {
+  const fields = ids => ids.map(([id]) => {
+    const el = document.getElementById(id);
+    return '      ' + id.toUpperCase().padEnd(16) +
+           ' : INTEGER range ' + el.min + ' .. ' + el.max + ';';
+  }).join('\n');
+  const aggregate = (ids, neutral=false) => ids.map(([id,obj,key]) =>
+    '      ' + id.toUpperCase().padEnd(16) + ' => ' + (neutral ? 0 : obj[key])
+  ).join(',\n');
+  const colors = Object.entries(collectFaceColors()).map(([name,hex]) =>
+    '      ' + name.toUpperCase().padEnd(16) + ' => (' +
+      hex.slice(1).match(/../g).map(s => parseInt(s,16)).join(', ') + ')'
+  ).join(',\n');
+  return `--  e-HobbyT / Ada 83 / 480 x 320 / positive Y downwards
+--  Angles in degrees, labial tensions in percent of R_CHEIL_X.
+--  RGB components ordered red, green, blue.
+package VISAGE_PARAMETRES is
+   type REFERENCE is record
+${fields(refIds)}
+   end record;
+
+   type VARIATION is record
+${fields(deltaIds)}
+   end record;
+
+   type RGB is record
+      RED, GREEN, BLUE : INTEGER range 0 .. 255;
+   end record;
+
+   type PALETTE is record
+      IRIS, BACKGROUND, MOUTH, BROW : RGB;
+   end record;
+
+   MODELE : constant REFERENCE :=
+     (
+${aggregate(refIds)});
+
+   COULEURS : constant PALETTE :=
+     (
+${colors});
+
+   NEUTRE : constant VARIATION :=
+     (
+${aggregate(deltaIds,true)});
+
+   EXPRESSION : constant VARIATION :=
+     (
+${aggregate(deltaIds)});
+end VISAGE_PARAMETRES;
+`;
+}
+
+function exportAda() {
+  const a = document.createElement('a');
+  a.href = URL.createObjectURL(new Blob([adaSource()], {type:'text/plain'}));
+  a.download = 'visage_parametres.ads';
+  document.body.appendChild(a);
+  a.click();
+  a.remove();
+  setTimeout(() => URL.revokeObjectURL(a.href), 1000);
+  setSaveStatus('Ada exporté');
+}
+
+/* ══ BÉZIER HELPERS ══ */
+// Tracé d'un segment cubique P0→P3 avec tangentes t0 et t3 (vecteurs)
+function cubicTo( p0, t0, p3, t3 ) {
+  // Points de contrôle Bézier cubique :
+  // C1 = P0 + t0/3,  C2 = P3 - t3/3
+  ctx.bezierCurveTo(
+    p0.x + t0.x/3, p0.y + t0.y/3,
+    p3.x - t3.x/3, p3.y - t3.y/3,
+    p3.x, p3.y
+  );
+}
+
+
+/* ══ DRAW ══ */
+
+
+// Contour visage : même structure qu'un œil ou un sourcil symétrique
+// Arc front  : Tempe_G → Sommet_Front → Tempe_D  (tangentes front_tg)
+// Arc menton : Tempe_D → Menton       → Tempe_G  (tangentes menton_tg)
+// Le tout forme une courbe fermée remplie en bgColor
+function drawFaceContour() {
+  const tempL = {x: CX + R.temp_x, y: R.temp_y};  // tempe gauche visage (droite écran)
+  const tempR = {x: CX - R.temp_x, y: R.temp_y};  // tempe droite visage (gauche écran)
+
+  const tgFL = {x: -R.front_tg_dx, y: -8*R.front_tg_dy};
+  const tgMR = {x:  4*R.menton_tg_dx, y: 8*R.menton_tg_dy};
+
+  ctx.beginPath();
+
+  ctx.moveTo( tempL.x, tempL.y );
+  cubicTo( tempL, tgFL, tempR, {x: -R.front_tg_dx, y: 8*R.front_tg_dy});
+  cubicTo( tempR, tgMR, tempL, {x:  4*R.menton_tg_dx, y:  -8*R.menton_tg_dy});
+
+  ctx.closePath();
+
+  ctx.fillStyle = bgColor;
+  ctx.fill();
+  ctx.strokeStyle = 'rgba(0,0,0,0.12)';
+  ctx.lineWidth = 2;
+  ctx.stroke();
+}
+
+function drawEyes(D) {
+  // Points caractéristiques (référence, repliés symétriquement)
+  const eyeY   = R.eye_y;
+  const cant   = (D.eye_cant || 0);
+
+  // oeil GAUCHE du visage (x positif = droite sur l'écran = côté gauche du visage)
+  drawOneEye( CX + R.exo_x, eyeY + cant, CX + R.endo_x, eyeY - cant, true, D);
+  // oeil DROIT
+  drawOneEye( CX - R.exo_x, eyeY + cant, CX - R.endo_x,  eyeY - cant, false, D );
+}
+
+function drawOneEye( exoX, exoY, endoX, endoY, mirrorTg, D) {
+  // Tangentes (côté oeil gauche, on mirrorise pour le droit)
+  const sx = mirrorTg ? 1 : -1;
+  const exo_utg = {x: -sx * R.exo_utg_dx, y: -R.exo_utg_dy};
+  const exo_dtg = {x: sx * R.exo_dtg_dx, y: -R.exo_dtg_dy};
+
+  const endo_utg= {x: sx * R.endo_utg_dx,y: -R.endo_utg_dy};
+  const endo_dtg= {x: -sx * R.endo_dtg_dx,y: -R.endo_dtg_dy};
+
+  // Fermeture k : les tangentes du bord supérieur glissent linéairement vers
+  // celles du bord inférieur parcouru en sens inverse (exo → endo).
+  // k = 0 : œil de référence ; k = 1 : les deux bords coïncident exactement.
+  const k = Math.max(0, Math.min(1, (D.eye_close || 0) / 100));
+  const mix = (a, b) => a + k * (b - a);
+  const top_exo  = {x: mix( exo_utg.x,  -exo_dtg.x), y: mix( exo_utg.y,  -exo_dtg.y)};
+  const top_endo = {x: mix(-endo_utg.x, endo_dtg.x), y: mix(-endo_utg.y, endo_dtg.y)};
+
+  const exo  = {x: exoX,  y: exoY};
+  const endo = {x: endoX, y: endoY};
+
+  // Bord supérieur : exo → endo avec tangentes Utg
+  // Bord inférieur : endo → exo avec tangentes Dtg (sens inverse pour fermer)
+  ctx.save();
+
+  // Tracé de la forme oeil (contour fermé pour clip)
+  ctx.beginPath();
+
+  ctx.moveTo(exo.x, exo.y);
+  cubicTo( exo, top_exo, endo, top_endo );
+  cubicTo( endo, {x:-endo_dtg.x, y:-endo_dtg.y}, exo, exo_dtg);
+
+  ctx.closePath();
+
+  // Remplir blanc (sclérotique)
+  ctx.fillStyle = 'white';
+  ctx.fill();
+  ctx.clip();
+
+
+  // Iris + pupille
+  const cx = (exoX + endoX) / 2 + (D.pupil_x || 0);
+  const cy = (exoY + endoY) / 2 + (D.pupil_y || 0);
+  const irisR  = R.iris_r;
+  const pupilR = Math.max(1, R.pupil_r + (D.pupil_r || 0));
+  const ring   = R.ring;
+
+  // iris
+  ctx.beginPath();
+  ctx.arc(cx, cy, irisR, 0, Math.PI*2);
+  ctx.fillStyle = irisColor;
+  ctx.fill();
+
+  // anneau
+  if (ring > 0) {
+    ctx.beginPath();
+    ctx.arc(cx, cy, irisR, 0, Math.PI*2);
+    ctx.strokeStyle = 'rgba(0,0,0,0.55)';
+    ctx.lineWidth = ring;
+    ctx.stroke();
+  }
+
+  // pupille
+  ctx.beginPath();
+  ctx.arc(cx, cy, pupilR, 0, Math.PI*2);
+  ctx.fillStyle = '#080808';
+  ctx.fill();
+
+  // reflet
+  if (R.reflet > 0) {
+    const a = R.reflet / 100;
+    ctx.beginPath();
+    ctx.arc(cx - irisR*0.28, cy - irisR*0.30, Math.max(2, irisR*0.20), 0, Math.PI*2);
+    ctx.fillStyle = `rgba(255,255,255,${a*0.88})`;
+    ctx.fill();
+  }
+
+  ctx.restore();
+
+  // Contour de l'œil (par-dessus)
+  ctx.beginPath();
+
+  ctx.moveTo(exo.x, exo.y);
+  cubicTo(exo, top_exo, endo, top_endo);
+  cubicTo(endo, {x:-endo_dtg.x, y:-endo_dtg.y}, exo, exo_dtg);
+
+  ctx.closePath();
+
+  ctx.strokeStyle = 'rgba(64,64,64,0.55)';
+  ctx.lineWidth = 1.5;
+  ctx.stroke();
+}
+
+function drawBrows(D) {
+  const dy   = D.brow_y   || 0;
+  const dang = D.brow_ang || 0;
+  const span = R.bext_x - R.bint_x;
+  const dY   = Math.tan(dang * Math.PI / 180) * span / 2;
+
+  // Sourcil GAUCHE du visage : Ext à droite écran, Int vers le centre
+  drawOneBrow(
+    CX + R.bext_x, R.brow_y + dy + dY,   // ext
+    CX + R.bint_x, R.brow_y + dy - dY,   // int
+    true                                   // mirrorTg
+  );
+  // Sourcil DROIT du visage : Ext à gauche écran, Int vers le centre
+  drawOneBrow(
+    CX - R.bext_x, R.brow_y + dy + dY,   // ext
+    CX - R.bint_x, R.brow_y + dy - dY,   // int
+    false                                  // mirrorTg
+  );
+}
+
+// Même structure que drawOneEye :
+// courbe fermée deux segments cubiques ext→int (bord Utg) puis int→ext (bord Dtg)
+// ext = extrémité temporale (loin du centre), int = extrémité nasale (près du centre)
+function drawOneBrow(extX, extY, intX, intY, mirrorTg) {
+  const sx = mirrorTg ? 1 : -1;
+
+  // Tangentes : sx oriente le dx selon le côté (gauche/droit visage)
+  // Utg = bord supérieur, Dtg = bord inférieur
+  const ext_utg = {x:  -sx * R.bext_utg_dx, y: -R.bext_utg_dy};
+  const ext_dtg = {x:  sx * R.bext_dtg_dx, y: -R.bext_dtg_dy};
+  const int_utg = {x: sx * R.bint_utg_dx, y: -R.bint_utg_dy};
+  const int_dtg = {x: -sx * R.bint_dtg_dx, y: -R.bint_dtg_dy};
+
+  const ext = {x: extX, y: extY};
+  const int = {x: intX, y: intY};
+
+  // Bord supérieur : ext → int avec Utg (même logique que œil bord sup)
+  // Bord inférieur : int → ext avec Dtg (sens inverse, même logique que œil bord inf)
+  ctx.beginPath();
+  ctx.moveTo(ext.x, ext.y);
+  cubicTo(ext, ext_utg, int, {x: -int_utg.x, y: -int_utg.y});
+  cubicTo(int, {x: -int_dtg.x, y: -int_dtg.y}, ext, ext_dtg);
+  ctx.closePath();
+
+  ctx.fillStyle = browColor;
+//  ctx.fillStyle = 'rgba(22,12,4,0.90)';
+  ctx.fill();
+}
+
+function shiftColor(hex, dr, dg, db) {
+  const clamp = v => Math.max(0, Math.min(255, v));
+
+  hex = hex.replace('#', '');
+
+  const r = parseInt(hex.substring(0, 2), 16);
+  const g = parseInt(hex.substring(2, 4), 16);
+  const b = parseInt(hex.substring(4, 6), 16);
+
+  const rr = clamp(r + dr).toString(16).padStart(2, '0');
+  const gg = clamp(g + dg).toString(16).padStart(2, '0');
+  const bb = clamp(b + db).toString(16).padStart(2, '0');
+
+  return '#' + rr + gg + bb;
+}
+// Rappels : X vers la droite écran (gauche visage) Y vers le bas
+// distances positives a partir de l'axe median vertical
+function drawMouth(D) {
+  const cx = CX;
+
+  // Points caractéristiques avec deltas
+  const cheilX = R.cheil_x;
+  // Courbure signée c : déformation parabolique dy(x) = -c (x / cheilX)².
+  // Les commissures montent de c, le milieu des lèvres ne bouge pas, et les
+  // tangentes aux commissures suivent la pente 2c / cheilX.
+  const curve  = D.mouth_curve || 0;
+  const slope  = 2 * curve / cheilX;
+  const cheilY = R.cheil_y - curve;
+  const utgDy  = R.cheil_utg_dy - slope * R.cheil_utg_dx;
+  const dtgDy  = R.cheil_dtg_dy + slope * R.cheil_dtg_dx;
+
+  const lsupY  = R.lsup_y  + (D.lsup_y  || 0);
+  const linfY  = R.linf_y  + (D.linf_y  || 0);
+
+  const Lcheil = {x: cx + cheilX, y: cheilY};	// Commissure gauche visage distance cx de l'axe de symetrie
+  const Rcheil = {x: cx - cheilX, y: cheilY};	// Commissure droite visage distance cx de l'axe de symetrie
+
+  const Lsup   = {x: cx,          y: lsupY};
+  const Linf   = {x: cx,          y: linfY};
+
+  // Tangentes Labial (angle → vecteur horizontal ±)
+  const lsupA = R.lsup_ang * Math.PI / 180;
+  const linfA = R.linf_ang * Math.PI / 180;
+  // Le curseur règle |Tx|. La poignée de Bézier vaut T/3.
+  // Une même dérivée de part et d’autre de chaque point médian assure C1.
+  const supX = cheilX * (R.lsup_tension / 100);
+  const infX = cheilX * (R.linf_tension / 100);
+  const labSupTg = {x: supX, y: supX * Math.tan(lsupA)};
+  const labInfTg = {x: infX, y: infX * Math.tan(linfA)};
+
+  // Tangentes Cheilion
+  // utg_dx dy  dtg_dx dy
+  const lcheil_utg = {x: -R.cheil_utg_dx, y: -utgDy};	// parametre positif vers le haut, positif vers l' interieur
+  const rcheil_utg = {x:  R.cheil_utg_dx, y: utgDy};	// symetrique
+
+  const lcheil_dtg = {x: R.cheil_dtg_dx, y: -dtgDy};	// parametre positif vers le bas, positif vers l' interieur
+  const rcheil_dtg = {x: R.cheil_dtg_dx, y: dtgDy};	// symetrique (compte tenu du path)
+
+  // Chemin spline ferme de bouche Lèvre supérieure (Lcheil > Lsup > Rcheil > Linf)
+
+  ctx.beginPath();
+  ctx.moveTo(Lcheil.x, Lcheil.y);
+
+  cubicTo(Lcheil, lcheil_utg, Lsup, {x: -labSupTg.x, y: labSupTg.y});
+  cubicTo(Lsup,   {x: -labSupTg.x, y: labSupTg.y},   Rcheil, {x: -rcheil_utg.x, y: rcheil_utg.y});
+  cubicTo(Rcheil, rcheil_dtg, Linf, {x: labInfTg.x, y: labInfTg.y});
+  cubicTo(Linf, {x:labInfTg.x, y:labInfTg.y}, Lcheil, {x: lcheil_dtg.x, y: lcheil_dtg.y});
+
+  ctx.closePath();
+
+//  ctx.fillStyle = 'rgba(20,8,5,0.92)';
+  ctx.fillStyle = mouthColor;
+  ctx.fill();
+//  ctx.strokeStyle = mouthColor;
+ctx.strokeStyle = shiftColor(mouthColor, -20, -35, -35);
+//  ctx.strokeStyle = 'rgba(15,5,3,0.85)';
+  ctx.lineWidth = 1.8;
+  ctx.stroke();
+}
+
+function renderModel(D) {
+  drawFaceContour();
+  drawEyes(D);
+  drawBrows(D);
+  drawMouth(D);
+}
+
+// Le repère 480 × 320 reste commun aux deux dalles. La séparation
+// représente un espace mécanique sans pixels, hors de l’image utile.
+function dessinClassique() {
+  const split = document.getElementById('dual').checked;
+  const ref = document.getElementById('referenceOnly').checked;
+  const expression = ref ? {} :
+    {...D, eye_close: Math.max(D.eye_close || 0, 100 * blinkK)};
+  const gap = 16, panel = 320, height = 480;
+  const w = split ? 2 * panel + gap : W, h = split ? height : H;
+  if (canvas.width !== w || canvas.height !== h) {
+    canvas.width = w;
+    canvas.height = h;
+  }
+  canvas.classList.toggle('split', split);
+  ctx.clearRect(0, 0, w, h);
+  if (!split) {
+    renderModel(expression);
+  } else {
+    const scale = 2 * panel / W;
+    const top = (height - H * scale) / 2;
+    for (let side = 0; side < 2; side++) {
+      ctx.save();
+      const x = side * (panel + gap);
+      ctx.fillStyle = '#000';
+      ctx.fillRect(x, 0, panel, height);
+      ctx.beginPath();
+      ctx.rect(x, top, panel, H * scale);
+      ctx.clip();
+      ctx.translate(side * gap, top);
+      ctx.scale(scale, scale);
+      renderModel(expression);
+      ctx.restore();
+    }
+  }
+  document.getElementById('canvasInfo').textContent =
+    (split ? '2 × 320 × 480 · écart simulé de 16 px' : '480 × 320 · Bézier cubiques') +
+    (ref ? ' · Δ masqués à l’écran uniquement' : '');
+}
+
+/* ══ CLIGNEMENT ══ */
+// Animation d'affichage : ne modifie ni les curseurs, ni le JSON, ni l'export Ada.
+const BLINK_CLOSE = 80, BLINK_HOLD = 40, BLINK_OPEN = 140; // ms
+let blinkRunning = false;
+
+function blink() {
+  if (blinkRunning) return;
+  blinkRunning = true;
+  const t0 = performance.now();
+  function step(now) {
+    const t = Math.max(0, now - t0);
+    const end = BLINK_CLOSE + BLINK_HOLD + BLINK_OPEN;
+    if (t < BLINK_CLOSE) blinkK = t / BLINK_CLOSE;
+    else if (t < BLINK_CLOSE + BLINK_HOLD) blinkK = 1;
+    else blinkK = Math.max(0, (end - t) / BLINK_OPEN);
+    drawFace();
+    if (t < end) requestAnimationFrame(step);
+    else blinkRunning = false;
+  }
+  requestAnimationFrame(step);
+}
+
+function scheduleBlink() {
+  setTimeout(() => {
+    if (document.getElementById('autoBlink').checked &&
+        !document.getElementById('referenceOnly').checked) blink();
+    scheduleBlink();
+  }, 2000 + 4000 * Math.random());
+}
+
+if (matchMedia('(prefers-reduced-motion: reduce)').matches)
+  document.getElementById('autoBlink').checked = false;
+
+// DEBUT MOTEUR UNO
+function compilerUNO(R,D,colors,side,periode=4){
+  const n=Math.round, warnings=[], a=Array(234).fill(0);
+  function borne(v,l,h,nom){
+    if(!Number.isFinite(v))throw Error(nom+' invalide');
+    const k=Math.max(l,Math.min(h,n(v)));
+    if(k!==n(v)&&!warnings.includes(nom))warnings.push(nom);
+    return k;
+  }
+  function signe(v){return v*Math.PI/180}
+  function courbe(p,q,r,s,t){
+    const u=1-t;return u*u*u*p+3*u*u*t*q+3*u*t*t*r+t*t*t*s;
+  }
+  // Ramener les deux poignées dans l'ordre en x, puis inverser x(t).
+  function arc(dx1,dx2,span,y0,y1,y2,y3,nom){
+    let u=dx1/(3*span),v=1-dx2/(3*span);
+    if(u>v){u=v=Math.min(1,Math.max(0,(u+v)/2));warnings.push(nom)}
+    return x=>{
+      if(x<=0)return y0;if(x>=1)return y3;
+      let l=0,h=1;
+      for(let j=0;j<20;j++){
+        const t=(l+h)/2;
+        if(courbe(0,u,v,1,t)<x)l=t;else h=t;
+      }
+      return courbe(y0,y1,y2,y3,(l+h)/2);
+    }
+  }
+  function bords(base,haut,bas,l,h,nom,start=0){
+    for(let i=0;i<=32;i++){
+      const t=start+(1-start)*i/32;
+      let p=borne(haut(t),l,h,nom),q=borne(bas(t),l,h,nom);
+      if(p>q){p=q=n((p+q)/2);if(!warnings.includes(nom))warnings.push(nom)}
+      const epaisseur=base===36?80:base===102?28:84;
+      if(q-p>epaisseur){
+        p=Math.floor((p+q-epaisseur)/2);q=p+epaisseur;
+        if(!warnings.includes(nom))warnings.push(nom);
+      }
+      a[base+2*i]=p;a[base+2*i+1]=q;
+    }
+  }
+  const span=R.exo_x-R.endo_x, brow=R.bext_x-R.bint_x;
+  if(span<=0||brow<=0)throw Error('Le coin externe doit être plus éloigné du nez que le coin interne.');
+  const w=borne(192*span/52,144,208,'largeur œil');
+  const cx=borne(172-3*((R.exo_x+R.endo_x)/2-74),144,194,'entraxe');
+  const y=borne(66+2*(R.eye_y-130),50,102,'hauteur œil');
+  const ir=borne(R.iris_r*2.19,24,44,'iris'),ring=borne(1.6*R.ring,0,10,'anneau');
+  const int=ir-Math.floor(ring/2),ext=ir+Math.ceil(ring/2);
+  const pupil=borne(16*R.pupil_r/9+2*D.pupil_r,3,int-2,'pupille');
+  const bw=borne(208*brow/60,144,224,'largeur sourcil');
+  const bx=borne(172-3*((R.bext_x+R.bint_x)/2-74)-Math.floor(bw/2),4,316-bw,'position sourcil');
+  const mw=borne(148*R.cheil_x/62-45,64,152,'largeur bouche');
+  const slot=[1,side,cx-Math.floor(w/2),w,y,ext,int,pupil,R.reflet?7:0,
+              42+3*D.pupil_x,30+3*D.pupil_y,D.eye_close,periode,bx,bw,mw];
+  slot.forEach((v,i)=>a[i]=v);
+  function rgb(key){
+    const s=colors[key];if(!/^#[0-9a-f]{6}$/i.test(s))throw Error('Couleur '+key+' invalide');
+    return s.slice(1).match(/../g).map(x=>parseInt(x,16));
+  }
+  const iris=rgb('iris'),lip=rgb('mouth'),mix=(c,k,d=0)=>c.map(x=>n(x*k+d*(1-k)));
+  [rgb('background'),[99,97,99],[255,255,255],mix(iris,.45),iris,[8,8,8],
+   mix(iris,1-.88*R.reflet/100,255),rgb('brow'),lip,mix(lip,.58)].forEach(([r,g,b],i)=>{
+    const x=(r>>3)*2048+(g>>2)*32+(b>>3);
+    a[16+2*i]=x>>8;a[17+2*i]=x&255;
+  });
+  const e=78+3*D.eye_cant,f=78-3*D.eye_cant;
+  bords(36,arc(R.exo_utg_dx,R.endo_utg_dx,span,e,e-R.exo_utg_dy,f+R.endo_utg_dy,f,'tangentes œil'),
+           arc(R.exo_dtg_dx,R.endo_dtg_dx,span,e,e+R.exo_dtg_dy,f+R.endo_dtg_dy,f,'tangentes œil'),8,135,'paupières');
+  const by=62+2*(R.brow_y-100+D.brow_y),da=Math.tan(signe(D.brow_ang))*brow;
+  const g=by+da,h=by-da;
+  bords(102,arc(R.bext_utg_dx,R.bint_utg_dx,brow,g,g-R.bext_utg_dy,h+R.bint_utg_dy,h,'tangentes sourcil'),
+            arc(R.bext_dtg_dx,R.bint_dtg_dx,brow,g,g+R.bext_dtg_dy,h+R.bint_dtg_dy,h,'tangentes sourcil'),3,y+4,'sourcil');
+  // Ordonnées de bouche relatives à la ligne 256. Portion masquée de 45 px.
+  const k=R.cheil_x,c=D.mouth_curve,sy=1.35;
+  const end=140+sy*(R.cheil_y-196-c),dir=side?1:-1;
+  function levre(sup){
+    const nom=sup?'lsup':'linf',u=R[nom+'_y']+D[nom+'_y'];
+    const z=140+sy*(u-197),tx=k*R[nom+'_tension']/100;
+    const dx=R[sup?'cheil_utg_dx':'cheil_dtg_dx'];
+    const dy=R[sup?'cheil_utg_dy':'cheil_dtg_dy']+(sup?-1:1)*2*c*dx/k;
+    return arc(tx,dx,k,z,z+(sup?-1:1)*dir*sy*tx*Math.tan(signe(R[nom+'_ang']))/3,
+               end+(sup?-1:1)*sy*dy/3,end,'tangentes bouche');
+  }
+  bords(168,levre(true),levre(false),12,209,'lèvres',45/(45+mw));
+  if(a.some(x=>!Number.isInteger(x)||x<0||x>255))throw Error('Octet hors limites');
+  return {a,warnings:[...new Set(warnings)]};
+}
+function sommeUNO(a){
+  let x=0,y=0;
+  for(const z of a){x=(x+z)%251;y=(y+x)%251}
+  return [x,y];
+}
+function fichierUNO(p,q){
+  return Uint8Array.from([69,72,86,49,...p,...sommeUNO(p),...q,...sommeUNO(q)]);
+}
+function rasterUNO(a,blink,put){
+  const w=a[3],side=a[1],cx=Math.floor(w/2)+(a[9]-42)*(side?-1:1),cy=78+a[10]-30;
+  const fermer=Math.max(a[11],Math.round(100*blink));
+  function trait(base,j,w){
+    const t=j*32+16,i=base+2*Math.floor(t/w),r=t%w;
+    return Math.floor((a[i]*(w-r)+a[i+2]*r+Math.floor(w/2))/w);
+  }
+  function xpoint(x){return side?319-x:x}
+  for(let j=0;j<a[14];j++){
+    for(let y=trait(102,j,a[14]),b=trait(103,j,a[14]);y<=b;y++)put(xpoint(a[13]+j),y,7);
+  }
+  for(let j=0;j<a[15];j++){
+    const l=trait(168,j,a[15]),u=trait(169,j,a[15]);
+    for(let y=l;y<=u;y++)put(xpoint(319-j),256+y,Math.abs(y-Math.floor((l+u)/2))<=1?9:8);
+  }
+  for(let j=0;j<w;j++){
+    const t=trait(36,j,w),b=trait(37,j,w),h=t+Math.floor(((b-t)*fermer+50)/100);
+    const dx=(side?-1:1)*(j-cx);
+    for(let y=h-1;y<=b+1;y++){
+      const dy=y-cy,d=dx*dx+dy*dy;
+      const col=y<=h||y>=b?1:d>a[5]**2?2:a[8]&&(dx+10)**2+(dy+11)**2<=a[8]**2?6:
+                d<=a[7]**2?5:d<=a[6]**2?4:3;
+      put(xpoint(a[2]+j),a[4]+y,col);
+    }
+  }
+}
+// FIN MOTEUR UNO
+const elUNO=id=>document.getElementById(id);
+function paireUNO(d){
+  const k=Number(elUNO('periode').value);
+  return [0,1].map(s=>compilerUNO(R,d,collectFaceColors(),s,k));
+}
+function dessinUNO(){
+  const ref=elUNO('referenceOnly').checked,split=elUNO('dual').checked;
+  const txt=elUNO('infoUNO'),btn=elUNO('sortie');
+  try{
+    const pair=paireUNO(D),a=pair[0].a;
+    const avert=[...new Set(pair.flatMap(x=>x.warnings))];
+    txt.textContent=avert.length?'Limites appliquées · '+avert.join(', '):'Dans les limites des deux écrans';
+    txt.style.color=avert.length?'#ffcd72':'#82e1c0';
+    elUNO('mesures').textContent='Œil '+(a[3]/6.4).toFixed(1)+' mm    ·    Bouche '+(14+2*a[15]/6.4).toFixed(1)+' mm    ·    Pupille Ø '+(a[7]/3.2).toFixed(1)+' mm';
+    btn.disabled=false;
+    if(!split){dessinClassique();return}
+    const result=ref?paireUNO(Object.fromEntries(Object.keys(D).map(k=>[k,0]))):pair;
+    if(canvas.width!==730||canvas.height!==480){canvas.width=730;canvas.height=480}
+    canvas.classList.add('split');
+    ctx.fillStyle='#414956';ctx.fillRect(0,0,730,480);
+    for(const {a} of result){
+      const palette=[];
+      for(let j=16;j<36;j+=2){
+        const c=256*a[j]+a[j+1];
+        palette.push('rgb('+[(c>>11)*255/31,((c>>5)&63)*255/63,(c&31)*255/31].map(Math.round).join(',')+')');
+      }
+      const x0=410*a[1];
+      ctx.fillStyle=palette[0];ctx.fillRect(x0,0,320,480);
+      let prev=-1;
+      rasterUNO(a,ref?0:blinkK,(x,y,c)=>{
+        if(c!==prev){ctx.fillStyle=palette[c];prev=c}
+        ctx.fillRect(x+x0,y,1,1);
+      });
+    }
+    elUNO('canvasInfo').textContent='Gauche   ·   vue de face   ·   nez de 14 mm   ·   droite'+(ref?'    /    aperçu sans variations':'');
+  }catch(e){
+    btn.disabled=true;txt.style.color='#ff9979';txt.textContent=e.message;
+    elUNO('mesures').textContent='Export UNO suspendu';
+    if(split){ctx.clearRect(0,0,canvas.width,canvas.height);elUNO('canvasInfo').textContent='Corriger les paramètres'}
+    else dessinClassique();
+  }
+}
+function drawFace(){dessinUNO()}
+function exporterUNO(){
+  const [p,q]=paireUNO(D);
+  const blob=new Blob([fichierUNO(p.a,q.a)],{type:'application/octet-stream'});
+  const link=document.createElement('a');link.href=URL.createObjectURL(blob);
+  link.download='visage.ehv';link.click();setTimeout(()=>URL.revokeObjectURL(link.href),2000);
+  setSaveStatus('Deux profils exportés');
+}
+drawFace();
+scheduleBlink();
+</script>
+</body>
+</html>
