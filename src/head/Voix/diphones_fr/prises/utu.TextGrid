@@ -1,0 +1,38 @@
+File type = "ooTextFile"
+Object class = "TextGrid"
+
+xmin = 0
+xmax = 3
+tiers? <exists>
+size = 1
+item []:
+    item [1]:
+        class = "TextTier"
+        name = "reperes"
+        xmin = 0
+        xmax = 3
+        points: size = 8
+        points [1]:
+            number = 0.478
+            mark = "debut V1"
+        points [2]:
+            number = 0.537
+            mark = "coupe V1"
+        points [3]:
+            number = 0.585
+            mark = "debut C"
+        points [4]:
+            number = 0.642
+            mark = "coupe C"
+        points [5]:
+            number = 0.692
+            mark = "explosion"
+        points [6]:
+            number = 0.708
+            mark = "debut V2"
+        points [7]:
+            number = 0.765
+            mark = "coupe V2"
+        points [8]:
+            number = 0.926
+            mark = "fin V2"

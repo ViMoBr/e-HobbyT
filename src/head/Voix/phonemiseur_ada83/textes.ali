@@ -1,0 +1,87 @@
+V "GNAT Lib v13"
+A -O2
+A -gnat83
+A -gnato
+P ZX
+
+RN
+RV NO_DIRECT_BOOLEAN_OPERATORS
+RV NO_EXCEPTIONS
+RV NO_STANDARD_STORAGE_POOLS
+RV NO_DYNAMIC_SIZED_OBJECTS
+RV NO_ELABORATION_CODE
+
+U textes%b		textes.adb		f7119e75 NE OO PK
+Z ada.exceptions%s	a-except.adb		a-except.ali
+
+U textes%s		textes.ads		aba11a75 EE OO PK
+Z system%s		system.ads		system.ali
+Z system.exception_table%s  s-exctab.adb	s-exctab.ali
+Z system.standard_library%s  s-stalib.adb	s-stalib.ali
+
+D ada.ads		20240521074738 76789da1 ada%s
+D a-except.ads		20240521074738 2a7d8d70 ada.exceptions%s
+D a-unccon.ads		20240521074738 0e9b276f ada.unchecked_conversion%s
+D system.ads		20240521074738 426dafb8 system%s
+D s-exctab.ads		20240521074738 91bef6ef system.exception_table%s
+D s-parame.ads		20261209130043 1f39ba92 system.parameters%s
+D s-stalib.ads		20240521074738 1c9580f6 system.standard_library%s
+D s-traent.ads		20240521074738 c81cbf8c system.traceback_entries%s
+D textes.ads		20261229220914 aba11a75 textes%s
+D textes.adb		20261229220914 5cb08400 textes%b
+G a e
+G c Z s b [l textes 21 13 none]
+G c Z s b [est_blanc textes 22 13 none]
+G c Z s b [minuscule textes 23 13 none]
+G c Z s b [vider textes 25 14 none]
+G c Z s b [ajouter textes 26 14 none]
+G c Z s b [ajouter textes 27 14 none]
+G c Z s b [decoder textes 33 14 none]
+G c Z s s [suiteIP textes 8 9 none]
+G c Z s s [texteIP textes 12 9 none]
+X 9 textes.ads
+5K9*Textes 34l5 34e11 10|2b14 101l5 101t11
+6I9*Lettre<short_integer> 7r8 8r47 18r22 19r22 21r38 22r28 23r28 23r43 26r45
+. 10|4r38 6r14 9r28 14r28 14r43 27r45 54r41 74r44
+8A9*Suite(6I9)<integer> 14r14 27r45 10|34r45
+10N4*Max_Texte 11r43 14r26 10|29r19 36r21
+11I12*Longueur{natural} 13r14
+12R9*Texte 15e14 25r32 26r34 27r34 33r46 10|22r32 27r34 34r34 41r46
+13i7*Long{11I12} 10|24m9 29r12 30m9 30r19 31r16 36r35 37r16 37r30 38m9 38r19
+14a7*Car{8A9} 10|31m9 37m9
+16X4*Texte_Trop_Long 10|29r40 36r51
+18i4*Espace{6I9}
+19i4*Tab{6I9}
+21V13*L{6I9} 21>16 10|4b13 7l8 7t9 48s44
+21e16 C{character} 10|4b16 6r37
+22V13*Est_Blanc{boolean} 22>24 10|9b13 12l8 12t17
+22i24 C{6I9} 10|9b24 11r14 11r24 11r40
+23V13*Minuscule{6I9} 23>24 10|14b13 20l8 20t17
+23i24 C{6I9} 10|14b24 16r10 16r28 16r48 17r17 19r14
+25U14*Vider 25=21 10|22b14 25l8 25t13
+25r21 T{12R9} 10|22b21 24m7
+26U14*Ajouter 26=23 26>41 10|27b14 32l8 32t15 48s32 54s29 74s32
+26r23 T{12R9} 10|27b23 29r10 30m7 30r17 31m7 31r14
+26i41 C{6I9} 10|27b41 31r25
+27U14*Ajouter 27=23 27>41 10|34b14 39l8 39t15
+27r23 T{12R9} 10|34b23 36r33 37m7 37r14 37r28 38m7 38r17
+27a41 S{8A9} 10|34b41 36r10 37r37 37r50 38r26
+33U14*Decoder 33>23 33=35 33>53 10|41b14 100l8 100t15
+33a23 S{string} 10|41b23 42r22 78r18 79r34 84r25 87r40 96r36
+33r35 T{12R9} 10|41b35 48m41 54m38 74m41
+33b53 Typographie{boolean} 10|41b53 53r17
+X 10 textes.adb
+42i7 I{natural} 78r13 79r37 84r34 87r43 94m13 94r18 96r39 97m13 97r18
+43i7 N{natural} 80m47 81m47 82m47 83m16 84r20 86r27 94r22
+43i10 Code{natural} 80m55 81m55 82m55 83m24 89m16 89r24 93r21
+43i16 Octet{natural} 79m10 80r16 80r63 81r16 81r63 82r16 82r63 83r32 87m16
+. 88r19 89r36
+44b7 Valide{boolean} 84m10 85r13 88m54 92r13
+46U17 Mettre 46b17 46>25 49l11 49t17 54s59 58s55 59s73 60s37 61s55 63s55
+. 64s37 65s56 66s28 67s39 68s51 69s42 70s30 71s30 72s30 74s62
+46a25 M{string} 48r19 48r47
+48i14 J{integer} 48r50
+51U17 Ranger 51b17 51>25 76l11 76t17 93s13 96s13
+51i25 V{natural} 54r16 54r49 57r15 74r19 74r52
+86i17 J{integer} 87r47
+

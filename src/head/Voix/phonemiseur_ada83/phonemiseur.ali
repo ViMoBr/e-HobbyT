@@ -1,0 +1,409 @@
+V "GNAT Lib v13"
+A -O2
+A -gnat83
+A -gnato
+P SS ZX
+
+RN
+RV NO_DIRECT_BOOLEAN_OPERATORS
+RV NO_EXCEPTION_HANDLERS
+RV NO_EXCEPTIONS
+RV NO_IO
+RV NO_RECURSION
+RV NO_SECONDARY_STACK
+RV NO_STANDARD_STORAGE_POOLS
+RV NO_DEFAULT_INITIALIZATION
+RV NO_DYNAMIC_SIZED_OBJECTS
+RV NO_IMPLICIT_LOOPS
+RV NO_ELABORATION_CODE
+
+U phonemiseur%b		phonemiseur.adb		077a8aa2 OO PK
+Z ada.exceptions%s	a-except.adb		a-except.ali
+Z ada.strings.text_buffers%s  a-sttebu.adb	a-sttebu.ali
+Z ada.tags%s		a-tags.adb		a-tags.ali
+W motifs%s		motifs.adb		motifs.ali
+Z system.secondary_stack%s  s-secsta.adb	s-secsta.ali
+W text_io%s		text_io.ads		text_io.ali
+
+U phonemiseur%s		phonemiseur.ads		cf98e4c0 EE OO PK
+Z ada.strings.text_buffers%s  a-sttebu.adb	a-sttebu.ali
+Z system%s		system.ads		system.ali
+Z system.exception_table%s  s-exctab.adb	s-exctab.ali
+Z system.standard_library%s  s-stalib.adb	s-stalib.ali
+W textes%s		textes.adb		textes.ali
+
+D ada.ads		20240521074738 76789da1 ada%s
+D a-except.ads		20240521074738 2a7d8d70 ada.exceptions%s
+D a-ioexce.ads		20240521074738 40018c65 ada.io_exceptions%s
+D a-stream.ads		20240521074738 119b8fb3 ada.streams%s
+D a-string.ads		20240521074738 90ac6797 ada.strings%s
+D a-sttebu.ads		20240521074738 f1ad67a2 ada.strings.text_buffers%s
+D a-stuten.ads		20240521074738 c6ced0ae ada.strings.utf_encoding%s
+D a-tags.ads		20240521074738 9eaa38c6 ada.tags%s
+D a-textio.ads		20240521074738 5c2c6153 ada.text_io%s
+D a-unccon.ads		20240521074738 0e9b276f ada.unchecked_conversion%s
+D interfac.ads		20240521074738 15f799c2 interfaces%s
+D i-cstrea.ads		20240521074738 e53d8b8e interfaces.c_streams%s
+D motifs.ads		20261229220914 5f75b863 motifs%s
+D phonemiseur.ads	20261229220914 6439feb5 phonemiseur%s
+D phonemiseur.adb	20261229220914 1d8404ec phonemiseur%b
+D system.ads		20240521074738 426dafb8 system%s
+D s-crtl.ads		20240521074738 8a0692f8 system.crtl%s
+D s-exctab.ads		20240521074738 91bef6ef system.exception_table%s
+D s-ficobl.ads		20240521074738 dc5161d4 system.file_control_block%s
+D s-parame.ads		20261209130043 1f39ba92 system.parameters%s
+D s-putima.ads		20240521074738 17291fe4 system.put_images%s
+D s-secsta.ads		20240521074738 578279f5 system.secondary_stack%s
+D s-soflin.ads		20240521074738 df77073e system.soft_links%s
+D s-stache.ads		20240521074738 0b81c1fe system.stack_checking%s
+D s-stalib.ads		20240521074738 1c9580f6 system.standard_library%s
+D s-stoele.ads		20240521074738 ab5468e4 system.storage_elements%s
+D s-stoele.adb		20240521074738 8f5a9db6 system.storage_elements%b
+D s-traent.ads		20240521074738 c81cbf8c system.traceback_entries%s
+D s-unstyp.ads		20240521074738 fa2a7f59 system.unsigned_types%s
+D s-wchcon.ads		20240521074738 d9032363 system.wch_con%s
+D text_io.ads		20240521074738 21b2c898 text_io%s
+D textes.ads		20261229220914 aba11a75 textes%s
+G a e
+G c Z s b [charger phonemiseur 38 14 none]
+G c Z s b [phonetiser phonemiseur 39 14 none]
+G c Z s b [prosodier phonemiseur 40 14 none]
+G c Z s b [nom phonemiseur 42 13 none]
+G c Z s b [genre phonemiseur 43 13 none]
+G c Z s b [lettres_ignorees phonemiseur 44 13 none]
+G c Z s b [compter phonemiseur 46 14 none]
+G c Z s s [suite_phonemesIP phonemiseur 12 9 none]
+G c Z s s [liste_phonemesIP phonemiseur 13 9 none]
+G c Z s s [pointIP phonemiseur 19 9 none]
+G c Z s s [Tsuite_pointsBIP phonemiseur 22 4 none]
+G c Z s s [sonIP phonemiseur 23 9 none]
+G c Z s s [suite_sonsIP phonemiseur 29 9 none]
+G c Z s s [liste_sonsIP phonemiseur 30 9 none]
+G c Z b b [extraitIP phonemiseur 12 9 none]
+G c Z b b [regleIP phonemiseur 18 9 none]
+G c Z b b [TreglesBIP phonemiseur 25 4 none]
+G c Z b b [filtreIP phonemiseur 32 9 none]
+G c Z b b [TfiltresBIP phonemiseur 36 4 none]
+G c Z b b [TclassesBIP phonemiseur 39 4 none]
+G c Z b b [ficheIP phonemiseur 42 9 none]
+G c Z b b [TfichesBIP phonemiseur 51 4 none]
+G c Z b b [courbeIP phonemiseur 54 9 none]
+G c Z b b [TcourbesBIP phonemiseur 58 4 none]
+G c Z b b [egal phonemiseur 90 13 none]
+G c Z b b [chercher_phoneme phonemiseur 99 13 none]
+G c Z b b [garder phonemiseur 107 14 none]
+G c Z b b [entier phonemiseur 115 13 none]
+G c Z b b [traiter_ligne phonemiseur 130 14 none]
+G c Z b b [preparer phonemiseur 357 14 none]
+G c Z b b [appliquer phonemiseur 372 14 none]
+G c Z b b [moitie phonemiseur 478 13 none]
+G r s texte [charger phonemiseur 38 14 none] [texteIP textes 12 9 none]
+G r c none [charger phonemiseur 38 14 none] [vider textes 25 14 none]
+G r c none [charger phonemiseur 38 14 none] [decoder textes 33 14 none]
+G r c none [charger phonemiseur 38 14 none] [l textes 21 13 none]
+G r c none [charger phonemiseur 38 14 none] [est_blanc textes 22 13 none]
+G r c none [charger phonemiseur 38 14 none] [ajouter textes 26 14 none]
+G r c none [charger phonemiseur 38 14 none] [compiler motifs 14 14 none]
+G r s texte [phonetiser phonemiseur 39 14 none] [texteIP textes 12 9 none]
+G r c none [phonetiser phonemiseur 39 14 none] [est_blanc textes 22 13 none]
+G r c none [phonetiser phonemiseur 39 14 none] [ajouter textes 26 14 none]
+G r c none [phonetiser phonemiseur 39 14 none] [minuscule textes 23 13 none]
+G r c none [phonetiser phonemiseur 39 14 none] [chercher motifs 19 14 none]
+G r c none [phonetiser phonemiseur 39 14 none] [ajouter textes 27 14 none]
+G r c none [phonetiser phonemiseur 39 14 none] [l textes 21 13 none]
+G r c none [phonetiser phonemiseur 39 14 none] [groupe motifs 25 14 none]
+G r c none [phonetiser phonemiseur 39 14 none] [reconnait motifs 18 13 none]
+G r c none [prosodier phonemiseur 40 14 none] [l textes 21 13 none]
+G r c none [egal phonemiseur 90 13 none] [l textes 21 13 none]
+G r c none [chercher_phoneme phonemiseur 99 13 none] [l textes 21 13 none]
+G r c none [entier phonemiseur 115 13 none] [l textes 21 13 none]
+G r c none [traiter_ligne phonemiseur 130 14 none] [est_blanc textes 22 13 none]
+G r c none [traiter_ligne phonemiseur 130 14 none] [l textes 21 13 none]
+G r s texte [traiter_ligne phonemiseur 130 14 none] [texteIP textes 12 9 none]
+G r c none [traiter_ligne phonemiseur 130 14 none] [ajouter textes 26 14 none]
+G r c none [traiter_ligne phonemiseur 130 14 none] [compiler motifs 14 14 none]
+G r c none [preparer phonemiseur 357 14 none] [est_blanc textes 22 13 none]
+G r c none [preparer phonemiseur 357 14 none] [ajouter textes 26 14 none]
+G r c none [preparer phonemiseur 357 14 none] [minuscule textes 23 13 none]
+G r s texte [appliquer phonemiseur 372 14 none] [texteIP textes 12 9 none]
+G r c none [appliquer phonemiseur 372 14 none] [chercher motifs 19 14 none]
+G r c none [appliquer phonemiseur 372 14 none] [ajouter textes 27 14 none]
+G r c none [appliquer phonemiseur 372 14 none] [l textes 21 13 none]
+G r c none [appliquer phonemiseur 372 14 none] [ajouter textes 26 14 none]
+G r c none [appliquer phonemiseur 372 14 none] [groupe motifs 25 14 none]
+X 9 a-textio.ads
+66P9*File_Type 15|320r19
+68n23*In_File{68E9} 15|326r32
+114U14*Open 15|326s15
+130U14*Close 15|349s15
+341V13*End_Of_File{boolean} 15|327s25
+526U14*Get_Line 15|328s18
+X 13 motifs.ads
+9K9*Motifs 31e11 15|4w6 4r18 168r22 169r22 450r40
+10I9*Motif<integer> 15|19r24 33r17 154r66
+11i4*Vide{10I9} 15|168r29 169r29 450r47
+13X4*Motif_Invalide 15|345r18
+13X20*Tables_Pleines 15|345r35
+14U14*Compiler 15|159s10 214s10
+18V13*Reconnait{boolean} 15|448s27
+19U14*Chercher 15|380s7 417s10 452s22
+25U14*Groupe 15|401s19
+X 14 phonemiseur.ads
+6K9*Phonemiseur 47l5 47e16 15|5b14 553l5 553t16
+7N4*Max_Phonemes 8r31
+8I9*Phoneme<short_short_integer> 12r56 24r19 42r22 43r24 15|51r20 58r21 65r22
+. 70r24 99r49 102r27 102r53 234r18 238r23 247r23 488r15
+9E9*Nature 9e45 43r40 15|45r15 70r40
+9n20*Voyelle{9E9} 15|229r48 504r38 525r36 531r39
+9n29*Consonne{9E9} 15|45r25
+9n39*Pause{9E9} 15|230r48 505r45 508r35
+11N4*Max_Sons 15r35 32r31 15|456r37 489r28
+12A9*Suite_Phonemes(8I9)<integer> 15r14 15|28r18
+13R9*Liste_Phonemes 16e14 39r48 40r29 15|424r48 484r29
+14i7*Long{natural} 15|432m9 456r30 457m27 457r37 458r34 498r24 505r62
+15a7*Elt{12A9} 15|458m27 503r39 504r25 505r32 508r22 508r57 525r25 528r38
+. 531r28
+19R9*Point 21e14 22r43
+20i7*Position{natural} 15|262m39
+20i17*Hauteur{natural} 15|264m35
+22A9*Suite_Points(19R9)<integer> 27r19 15|56r12
+23R9*Son 28e14 29r52
+24i7*P{8I9} 15|528m31
+25i7*Duree{natural} 15|529m31
+26i7*Nb_Points{natural} 15|530m31 543m40
+27a7*Points{22A9} 15|544m40
+29A9*Suite_Sons(23R9)<integer> 32r14
+30R9*Liste_Sons 33e14 40r56 15|484r56
+31i7*Long{natural} 15|497m9 527m18 527r28 528r25 529r25 530r25 543r34 544r34
+32a7*Elt{29A9} 15|528m18 529m18 530m18 543m27 544m27
+35X4*Regle_Invalide 15|104r13 109r59 119r34 121r32 123r46 138r31 179r56 184r55
+. 205r49 212r31 224r37 231r51 241r46 272r55 286r40 294r41 346r22
+35X20*Trop_De_Sons 15|456r57
+36i4*Ligne_Fautive{natural} 15|325m7 329m10 329r27 350m7
+38U14*Charger 38>23 15|319b14 351l8 351t15
+38a23 Nom_Fichier{string} 15|319b23 326r41
+39U14*Phonetiser 39>26 39=37 15|424b14 473l8 473t18
+39r26 T{32|12R9} 15|424b26 433r17
+39r37 R{13R9} 15|424b37 432m7 456r28 457m25 457r35 458m25 458r32
+40U14*Prosodier 40>25 40=45 15|484b14 552l8 552t17
+40r25 R{13R9} 15|484b25 498r22 503r37 504r23 505r30 505r60 508r20 508r55
+. 525r23 528r36 531r26
+40r45 S{30R9} 15|484b45 497m7 527m16 527r26 528m16 528r23 529m16 529r23 530m16
+. 530r23 543m25 543r32 544m25 544r32
+42V13*Nom{string} 42>18 15|65b13 68l8 68t11 102s22
+42i18 P{8I9} 15|65b18 67r22 67r43
+43V13*Genre{9E9} 43>20 15|70b13 73l8 73t13 504s16 505s23 508s13 525s16 531s19
+43i20 P{8I9} 15|70b20 72r22
+44V13*Lettres_Ignorees{natural} 15|75b13 78l8 78t24
+46U14*Compter 46<23 46<31 46<40 15|80b14 85l8 85t15
+46i23 Regles{natural} 15|80b23 82m7
+46i31 Filtres{natural} 15|80b31 83m7
+46i40 Symboles{natural} 15|80b40 84m7
+X 15 phonemiseur.adb
+10a4 Reserve{32|8A9} 109r21 110m7 147r28 176r16 176m43 194r22 386r16 389r19
+. 391r25 392r45 395r22 396r33 399r31 405r28 447r46
+11i4 Fin_Reserve{natural} 109r36 110r16 110r35 111r13 111r30 112m7 112r22
+12R9 Extrait 15e14 20r15 34r18 39r32 107r41 132r39 165r19
+13i7*Debut{positive} 139r33 147r53 175r26 194r38 296m23 384r26 444r65 447r63
+14i7*Fin{natural} 139r51 147r78 175r42 206r28 273r28 300m23 385r32 386r57
+. 444r51 447r80
+17N4 Max_Regles 25r25
+18R9 Regle 24e14 25r40 163r14 443r20
+19i7*Gauche{13|10I9} 168m12 171m40 450r31 452r34
+19i15*Droite{13|10I9} 169m12 182m44 448r40
+20r7*Cible{12R9} 178m12 444r45 444r59 447r57 447r74
+21i7*Debut_Sons{positive} 186m12 455r33
+22i7*Fin_Sons{natural} 191m12 455r49
+23i7*Suivante{natural} 196m41 465r23
+25a4 Regles(18R9) 193m10 196m15 443r34
+26i4 Nb_Regles{natural} 82r17 192m10 192r23 193r18 195r57 196r53 197r30
+27a4 Tete(natural) 195r13 195m38 439r15
+27a10 Queue(natural) 196r23 197m10
+28a4 Sons_Regles{14|12A9} 189m13 458r43
+29i4 Nb_Sons_Regles{natural} 186r26 188m13 188r31 189r26 191r24
+31N4 Max_Filtres 36r26
+32R9 Filtre 35e14 36r42 203r14 372r29
+33i7*Cherche{13|10I9} 214m43 380r19 417r22
+34r7*Remplace{12R9} 215m44 384r17 385r23 386r48
+36a4 Filtres(32R9) 217m10 435r21
+37i4 Nb_Filtres{natural} 83r18 216m10 216r24 217r19 434r21
+39a4 Classes(12R9) 147r37 147r62 308m30 308r30
+40a4 Est_Classe(boolean) 146r16 309m13
+42R9 Fiche 50e14 51r32 221r14
+43a7*Nom{string} 67r25 227m15
+44i7*Long{natural} 67r46 225m12
+45e7*G{14|9E9} 72r25 229m43 230m43
+46i7*Duree{natural} 232m12 503r50
+48i7*Avant{integer} 242m21 515r36
+48i14*Apres{integer} 243m21 520r36
+49i7*Nb_Courbes{natural} 272r29 287m21 523r31
+51a4 Fiches(42R9) 67r14 67r35 72r14 234m10 242m10 243m10 272r18 287m10 503r29
+. 515r21 520r21 523r16
+52i4 Nb_Fiches{natural} 84r19 101r21 233m10 233r23 234r27
+53N4 Max_Syllabes 58r35 58r54
+54R9 Courbe 57e14 58r71 259r20
+55i7*Nb{natural} 265m21 543r80
+56a7*Pt{14|22A9} 262m21 264m21 544r77
+58a4 Courbes(54R9) 259m35 259r35 543r53 544r50
+60i4 Ignorees{natural} 77r14 469m13 469r25
+90V13 Egal{boolean} 90b13 90>19 90>30 97l8 97t12 102s13 170s17 179s17 181s17
+. 184s20 205s17 229s16 230s16 231s20 304s10 311s13 312s13 313s13 314s13 314s42
+90a19 S{32|8A9} 92r10 94r13 94r16
+90a30 M{string} 92r22 93r16 94r30 94r45
+93i11 I{integer} 94r26 94r48
+99V13 Chercher_Phoneme{14|8I9} 99b13 99>31 105l8 105t24 189s45 238s34 247s34
+. 509s24
+99a31 S{32|8A9} 102r19
+101i11 I{integer} 102r36 102r62
+107U14 Garder 107b14 107>22 107<33 113l8 113t14 174s10 215s10 308s13
+107a22 S{32|8A9} 109r10 110r49 110r62 111r44 112r36
+107r33 E{12R9} 111m7
+115V13 Entier{integer} 115b13 115>21 128l8 128t14 232s21 242s30 243s30 271s15
+115a21 S{32|8A9} 117r23 119r10 120r10 121r14 122r21 123r13 124r33 126r14
+116i7 V{integer} 124m10 124r15 126r35 127r14
+117i7 D{positive} 120r13 120m31 120r36 121r10 122r16 126r10
+122i11 I{integer} 123r16 124r36
+130U14 Traiter_Ligne 130b14 130>29 317l8 317t21 343s13
+130a29 Ligne{32|8A9} 134r23 139r17 206r39 207r16 215r18 273r39 274r18 290r18
+. 291r24 297r24 297r59
+131N7 Max_Mots 132r26 294r21
+132a7 Mots(12R9) 139r24 139r42 206r19 273r19 296m13 300m13
+133i7 Nb{natural} 138r17 187r31 294r16 295m13 295r19 296r19 300r19 303r10
+134i7 I{positive} 290r13 291r31 292m13 292r18 296r32 297r19 297r66 298m16
+. 298r21 300r30
+136V16 Mot{32|8A9} 136b16 136>21 140l11 140t14 170s23 171s23 174s18 179s23
+. 181s23 182s23 184s26 189s63 205s23 213s22 222s32 229s22 230s22 231s26 232s29
+. 238s52 239s32 243s38 247s52 248s32 304s16 306s35 308s21 311s19 312s19 313s19
+. 314s19 314s48
+136i21 N{positive} 138r13 139r30 139r48
+143U17 Developper 143b17 143>29 143=40 147s16 152l11 152t21 157s10 213s10
+143a29 S{32|8A9} 145r19 146r28 147r46 147r71 149r28
+143r40 T{32|12R9} 147m84 149m25
+145i14 J{integer} 146r31 147r49 147r74 149r31
+154U17 Contexte 154b17 154>27 154>38 154<58 160l11 160t19 171s13 182s13
+154a27 S{32|8A9} 157r22
+154b38 A_Gauche{boolean} 158r13
+154i58 M{13|10I9} 159m41
+155r10 T{32|12R9} 157m25 157r25 158m36 158r36 159r20 159r32
+162U17 Lire_Regle 162b17 198l11 198t21 314s68
+163r10 R{18R9} 168m10 169m10 171m38 171r38 178m10 182m42 182r42 186m10 191m10
+. 193r32
+164i10 Rang{positive} 172m13 174r23 179r28 180m10 180r18 181r28 182r28 183m13
+. 183r21 184r31 187r19
+165r10 Tampon{12R9} 174m34 175r19 175r35 178r21 194r31
+166i10 Premiere{32|6I9} 194m10 195r19 195r44 196r30 197r17
+175i14 J{integer} 176r25 176r52
+187i14 J{integer} 189r68
+200U17 Lire_Filtre 200b17 218l11 218t22 315s12
+201r10 T{32|12R9} 213m31 213r31 214r20 214r32
+202i10 D{natural} 208r19 208m30 212r18 215r25
+202i13 F{natural} 209m16 212r13 215r34
+203r10 R{32R9} 214m41 214r41 215m42 215r42 217r34
+206i14 J{integer} 207r23 208r35 209r21
+220U17 Lire_Phoneme 220b17 235l11 235t23 311s40
+221r10 F{42R9} 225m10 227m13 229m41 230m41 232m10 234r42
+222a10 M{32|8A9} 224r13 225r20 226r24 227r41 227r44
+226i14 J{integer} 227r20 227r54
+237U17 Lire_Vitesse 237b17 244l11 244t23 312s48
+238i10 P{14|8I9} 242r18 243r18
+239a10 M{32|8A9} 241r13 241r16 242r38 242r41 242r52
+246U17 Lire_Melodie 246b17 288l11 288t23 313s48
+247i10 P{14|8I9} 259r44 272r26 287r18
+248a10 M{32|8A9} 271r23 271r26 271r41
+249i10 N{natural} 259r47 271m10 272r13 286r27 287r35
+250i10 Voyelle_No{natural} 259r50 278m29 278r43 286r13
+250i22 Valeur{natural} 262r51 264r46 268m13 280m16 280r26
+250i30 Rang{natural} 257m13 257r21 261r19 262r25 264r25 265r27 278m59
+251b10 Dans{boolean} 277m16 277r28 278r19 279r19
+251b16 En_Nombre{boolean} 255r20 256m13 281m16
+252i10 C{32|6I9} 274m13 275r16 279r28 280r49
+253U20 Finir_Nombre 253b20 269l14 269t26 276s16 283s16
+259r16 V=259:35{54R9} 262r19 264r19 265r19
+273i14 J{integer} 274r25
+306a13 M{32|8A9} 308r39 308r42 309r25 309r28
+320p7 F{9|66P9} 326m21 326r21 327r38 328r28 349m22 349r22
+321a7 Tampon{string} 328m31 331r19
+322i7 Long{natural} 328m39 331r32
+322i13 Fin{natural} 333m10 338m16 343r44
+323r7 Ligne{32|12R9} 330m17 330r17 331m39 331r39 333r17 334r24 335r16 336r39
+. 343r28
+334i14 I{integer} 335r27 336r25 336r50 338r23
+357U14 Preparer 357b14 357>24 357=35 370l8 370t16 433s7
+357r24 T{32|12R9} 360r21 361r24 367r36
+357r35 R{32|12R9} 363m41 364m44 367m22
+358i7 Blancs{natural} 362m13 362r23 363r16 364r19 366m13
+360i11 I{integer} 361r31 367r43
+372U14 Appliquer 372b14 372>25 372=37 422l8 422t17 435s10
+372r25 F{32R9} 380r17 384r15 385r21 386r46 417r20
+372r37 T{32|12R9} 380r28 380r40 383r22 402r31 410r27 411r25 416r28 417r31
+. 417r47 420r19 420r35 421m7
+373r7 R{32|12R9} 383m19 383r19 399m28 399r28 402m28 402r28 405m25 405r25
+. 411m22 411r22 420m16 420r16 421r12
+374i7 Place{positive} 383r29 415m10 416r20 417r38 420r26
+375b7 Trouve{boolean} 380m49 381r14 417m56 418r24
+376i7 D{positive} 380m57 383r38 409r17 417m64
+376i10 A{positive} 380m60 409r13 410r23 411r32 412m13 412r18 415r19 417m67
+376i13 Gd{positive} 401m30 402r38
+377i7 Gf{natural} 401m34 402r44
+377i11 N{natural} 388m16 392m22 392r27 396m19 398r19 401r27
+378i7 I{positive} 384m10 385r16 386r25 386r42 387m16 387r21 389r28 390m19
+. 390r24 391r34 392r54 393m22 393r27 395r31 396r42 399r40 405r37 407m13 407r18
+425N7 Memoire 440r17 440r39
+426r7 X{32|12R9} 433m20 433r20 435m34 435r34 437r18 439r21 446r27 447r18
+. 448r48 448r60 452r42
+427i7 P{positive} 437r13 439r28 440r13 440r35 446r36 447r25 447r30 448r55
+. 448r69 452r54 460m22 460r27 470m13 470r18
+428i7 G{natural} 440m30 440m53 452r49
+428i10 N{natural} 439m10 441r16 443r42 465m16
+429b7 Bon{boolean} 438m10 461m22 464r26 468r17
+429b12 Trouve{boolean} 450m19 451r26 452m62 454r22
+430i7 D{positive} 452m70
+430i10 A{positive} 452m73
+434i11 I{integer} 435r30
+443r16 Q=443:34{18R9} 444r43 444r57 447r55 447r72 448r38 450r29 452r32 455r31
+. 455r47 465r21
+444i16 Long{natural} 446r19 447r34 448r73 460r31
+455i26 J{integer} 458r56
+478V13 Moitie{integer} 478b13 478>21 482l8 482t14 494s21
+478i21 V{integer} 480r10 480r29 481r14
+485i7 Debut{positive} 498r13 501r17 511r19 516r27 524r19 550m10
+486i7 Fin{natural} 501m10 503r21 503r44 504r30 505r37 505r54 506m13 506r20
+. 508r27 508r62 511r28 516r36 524r28 550r19
+486i12 Voyelles{natural} 500m10 504m51 504r63 534r22 536r32 536r73 540r40
+486i22 Rang{natural} 522m10 525m49 525r57 534r52 535r25 536r25 536r65
+486i28 Quelle{natural} 534m42 535m39 536m55 537m24 538r22 543r72 544r69
+486i36 Nc{natural} 523m10 531r51 534r34 536r43 536r84 542r32 542r45
+487i7 Vitesse{integer} 493r44 494m10 494r29 512r23 515m10 517r23 520m10
+488i7 Ponct{14|8I9} 508m46 509m15 515r29 520r29 523r24 543r62 544r59
+489a7 Durees(natural) 493m10 493r24 503m13 526r16 529r40
+491U17 Etirer 491b17 491>25 495l11 495t17 513s13 518s13
+491i25 I{positive} 493r18 493r32
+511i14 I{integer} 513r21
+516i14 I{integer} 518r21
+524i14 I{integer} 525r30 526r24 528r43 529r48 531r33
+540i25 N{natural} 542r28 542m40 543r69 544r66
+X 31 text_io.ads
+24K9*Text_IO=24:29 15|3w6 320r11 326r7 326r24 327r17 328r10 349r7
+X 32 textes.ads
+5K9*Textes 14|5w6 5r18 32|34e11
+6I9*Lettre<short_integer> 15|27r25 39r21 40r24 166r21 252r14
+8A9*Suite(6I9)<integer> 15|10r14 90r23 99r35 107r26 115r25 130r37 136r42
+. 143r33 154r31 222r23 239r23 248r23 306r26
+11I12*Longueur{natural}
+12R9*Texte 14|39r30 15|143r51 155r14 201r14 323r15 357r28 357r46 372r48 373r11
+. 424r30 426r11 32|15e14
+13i7*Long{11I12} 15|159r34 214r34 333r23 334r30 360r23 380r42 410r29 416r30
+. 417r49 420r37 437r20 446r29 448r62
+14a7*Car{8A9} 15|159r22 214r22 335r22 336r45 343r34 361r26 367r38 380r30
+. 383r24 402r33 411r27 417r33 420r21 439r23 447r20 448r50 452r44
+18i4*Espace{6I9} 15|176r58 363r44
+19i4*Tab{6I9} 15|364r47
+21V13*L{6I9} 15|94s42 120s18 158s39 176s30 207s28 241s27 275s20 335s32 336s60
+. 386s30 389s33 391s40 509s48
+22V13*Est_Blanc{boolean} 15|291s13 297s48 361s13
+23V13*Minuscule{6I9} 15|367s25
+25U14*Vider 15|330s10
+26U14*Ajouter 15|149s16 158s27 363s32 364s35 367s13 399s19 405s16 411s13
+27U14*Ajouter 15|383s10 402s19 420s7
+33U14*Decoder 15|331s10
+

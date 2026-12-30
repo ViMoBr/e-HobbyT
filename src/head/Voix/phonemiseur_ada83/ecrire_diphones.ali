@@ -1,0 +1,117 @@
+V "GNAT Lib v13"
+M P W=b
+A -O2
+A -gnat83
+A -gnato
+P SS ZX
+
+RN
+RV NO_EXCEPTIONS
+RV NO_IO
+RV NO_IMPLICIT_CONDITIONALS
+RV NO_SECONDARY_STACK
+RV NO_STANDARD_STORAGE_POOLS
+RV NO_DEFAULT_INITIALIZATION
+
+U ecrire_diphones%b	ecrire_diphones.adb	d4af932b NE OO SU
+Z ada.exceptions%s	a-except.adb		a-except.ali
+Z ada.strings.text_buffers%s  a-sttebu.adb	a-sttebu.ali
+W diphones%s		diphones.adb		diphones.ali
+W phonemiseur%s		phonemiseur.adb		phonemiseur.ali
+Z system%s		system.ads		system.ali
+Z system.atomic_operations.test_and_set%s  s-aotase.adb  s-aotase.ali
+Z system.exception_table%s  s-exctab.adb	s-exctab.ali
+Z system.secondary_stack%s  s-secsta.adb	s-secsta.ali
+Z system.standard_library%s  s-stalib.adb	s-stalib.ali
+W text_io%s		text_io.ads		text_io.ali
+W textes%s		textes.adb		textes.ali
+
+D ada.ads		20240521074738 76789da1 ada%s
+D a-except.ads		20240521074738 2a7d8d70 ada.exceptions%s
+D a-ioexce.ads		20240521074738 40018c65 ada.io_exceptions%s
+D a-stream.ads		20240521074738 119b8fb3 ada.streams%s
+D a-string.ads		20240521074738 90ac6797 ada.strings%s
+D a-sttebu.ads		20240521074738 f1ad67a2 ada.strings.text_buffers%s
+D a-stuten.ads		20240521074738 c6ced0ae ada.strings.utf_encoding%s
+D a-tags.ads		20240521074738 9eaa38c6 ada.tags%s
+D a-textio.ads		20240521074738 5c2c6153 ada.text_io%s
+D a-unccon.ads		20240521074738 0e9b276f ada.unchecked_conversion%s
+D diphones.ads		20261230115324 004a34bd diphones%s
+D ecrire_diphones.adb	20261230115324 3acf8bce ecrire_diphones%b
+D interfac.ads		20240521074738 15f799c2 interfaces%s
+D i-c.ads		20240521074738 5c5a6c17 interfaces.c%s
+D i-cstrea.ads		20240521074738 e53d8b8e interfaces.c_streams%s
+D phonemiseur.ads	20261229220914 6439feb5 phonemiseur%s
+D system.ads		20240521074738 426dafb8 system%s
+D s-atoope.ads		20240521074738 c7637a25 system.atomic_operations%s
+D s-aotase.ads		20240521074738 90cf94ab system.atomic_operations.test_and_set%s
+D s-aotase.adb		20240521074738 e581b407 system.atomic_operations.test_and_set%b
+D s-atopri.ads		20240521074738 1b132436 system.atomic_primitives%s
+D s-crtl.ads		20240521074738 8a0692f8 system.crtl%s
+D s-exctab.ads		20240521074738 91bef6ef system.exception_table%s
+D s-ficobl.ads		20240521074738 dc5161d4 system.file_control_block%s
+D s-parame.ads		20261209130043 1f39ba92 system.parameters%s
+D s-putima.ads		20240521074738 17291fe4 system.put_images%s
+D s-secsta.ads		20240521074738 578279f5 system.secondary_stack%s
+D s-soflin.ads		20240521074738 df77073e system.soft_links%s
+D s-stache.ads		20240521074738 0b81c1fe system.stack_checking%s
+D s-stalib.ads		20240521074738 1c9580f6 system.standard_library%s
+D s-stoele.ads		20240521074738 ab5468e4 system.storage_elements%s
+D s-stoele.adb		20240521074738 8f5a9db6 system.storage_elements%b
+D s-traent.ads		20240521074738 c81cbf8c system.traceback_entries%s
+D s-unstyp.ads		20240521074738 fa2a7f59 system.unsigned_types%s
+D s-wchcon.ads		20240521074738 d9032363 system.wch_con%s
+D text_io.ads		20240521074738 21b2c898 text_io%s
+D textes.ads		20261229220914 aba11a75 textes%s
+G a e
+G c Z b b [ecrire_diphones standard 5 11 none]
+G r s texte [ecrire_diphones standard 5 11 none] [texteIP textes 12 9 none]
+G r s liste_phonemes [ecrire_diphones standard 5 11 none] [liste_phonemesIP phonemiseur 13 9 none]
+G r s liste_sons [ecrire_diphones standard 5 11 none] [liste_sonsIP phonemiseur 30 9 none]
+G r s plan [ecrire_diphones standard 5 11 none] [planIP diphones 11 9 none]
+G r c none [ecrire_diphones standard 5 11 none] [charger phonemiseur 38 14 none]
+G r c none [ecrire_diphones standard 5 11 none] [vider textes 25 14 none]
+G r c none [ecrire_diphones standard 5 11 none] [decoder textes 33 14 none]
+G r c none [ecrire_diphones standard 5 11 none] [phonetiser phonemiseur 39 14 none]
+G r c none [ecrire_diphones standard 5 11 none] [prosodier phonemiseur 40 14 none]
+G r c none [ecrire_diphones standard 5 11 none] [former diphones 15 14 none]
+G r c none [ecrire_diphones standard 5 11 none] [nom diphones 16 13 none]
+X 9 a-textio.ads
+282U14*New_Line 12|27s7
+345V13*End_Of_File{boolean} 12|15s14
+436U14*Put 12|24s24
+519U14*Put 12|25s10
+537U14*Get_Line 12|16s7
+X 11 diphones.ads
+3K9*Diphones 17e13 12|4w14 11r8 22r7 25r15
+10A9*Suite_Paires(7R9)<integer>
+11R9*Plan 14e14 12|11r17
+12i7*Long{natural} 12|23r23
+13a7*Elt{10A9} 12|25r34
+15U14*Former 12|22s16
+16V13*Nom{string} 12|25s24
+X 12 ecrire_diphones.adb
+5U11*Ecrire_Diphones 5b11 29l5 29t20
+6a4 Ligne{string} 16m17 17r17 19r23
+7i4 Long{natural} 16m24 17r10 19r35
+8r4 T{37|12R9} 18m21 18r21 19m42 19r42 20r19
+9r4 R{16|13R9} 20m22 20r22 21r18
+10r4 S{16|30R9} 21m21 21r21 22r24 25r29
+11r4 D{11|11R9} 22m27 22r27 23r21 25r32
+12X4 Ligne_Trop_Longue 17r41
+23i11 I{integer} 24r13 25r39
+X 16 phonemiseur.ads
+6K9*Phonemiseur 12|4w24 4r41 16|47e16
+13R9*Liste_Phonemes 12|9r8 16|16e14
+30R9*Liste_Sons 12|10r8 16|33e14
+38U14*Charger 12|14s4
+39U14*Phonetiser 12|20s7
+40U14*Prosodier 12|21s7
+X 36 text_io.ads
+24K9*Text_IO=24:29 12|3w6 3r19
+X 37 textes.ads
+5K9*Textes 12|4w6 8r8 18r7 19r7 37|34e11
+12R9*Texte 12|8r15 37|15e14
+25U14*Vider 12|18s14
+33U14*Decoder 12|19s14
+

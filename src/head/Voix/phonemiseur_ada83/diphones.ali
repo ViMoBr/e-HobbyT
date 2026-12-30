@@ -1,0 +1,77 @@
+V "GNAT Lib v13"
+A -O2
+A -gnat83
+A -gnato
+P SS ZX
+
+RN
+RV NO_DIRECT_BOOLEAN_OPERATORS
+RV NO_IMPLICIT_CONDITIONALS
+RV NO_SECONDARY_STACK
+RV NO_STANDARD_STORAGE_POOLS
+RV NO_DYNAMIC_SIZED_OBJECTS
+
+U diphones%b		diphones.adb		af12abf5 NE OO PK
+W phonemiseur%s		phonemiseur.adb		phonemiseur.ali
+Z system.secondary_stack%s  s-secsta.adb	s-secsta.ali
+
+U diphones%s		diphones.ads		6473ca08 EE NE OO PK
+W phonemiseur%s		phonemiseur.adb		phonemiseur.ali
+
+D ada.ads		20240521074738 76789da1 ada%s
+D a-unccon.ads		20240521074738 0e9b276f ada.unchecked_conversion%s
+D diphones.ads		20261230115324 004a34bd diphones%s
+D diphones.adb		20261230115324 cb6161fd diphones%b
+D phonemiseur.ads	20261229220914 6439feb5 phonemiseur%s
+D system.ads		20240521074738 426dafb8 system%s
+D s-exctab.ads		20240521074738 91bef6ef system.exception_table%s
+D s-parame.ads		20261209130043 1f39ba92 system.parameters%s
+D s-secsta.ads		20240521074738 578279f5 system.secondary_stack%s
+D s-stalib.ads		20240521074738 1c9580f6 system.standard_library%s
+D s-stoele.ads		20240521074738 ab5468e4 system.storage_elements%s
+D textes.ads		20261229220914 aba11a75 textes%s
+G a e
+G c Z s b [former diphones 15 14 none]
+G c Z s b [nom diphones 16 13 none]
+G c Z s s [paireIP diphones 7 9 none]
+G c Z s s [suite_pairesIP diphones 10 9 none]
+G c Z s s [planIP diphones 11 9 none]
+G r c none [former diphones 15 14 none] [genre phonemiseur 43 13 none]
+G r c none [nom diphones 16 13 none] [nom phonemiseur 42 13 none]
+X 3 diphones.ads
+3K9*Diphones 17l5 17e13 4|3b14 35l5 35t13
+6I12*Rang{natural} 8r24 4|5r19 6r36 27r29
+7R9*Paire 9e14 10r54 16r50 4|26r38
+8i7*Gauche{6I12} 4|33r25
+8i15*Droite{6I12} 4|33r52
+10A9*Suite_Paires(7R9)<integer> 13r14
+11R9*Plan 14e14 15r61 4|4r49
+12i7*Long{natural} 4|9m15 9r25 10r22 15m9
+13a7*Elt{10A9} 4|10m15
+15U14*Former 15>22 15=50 4|4b14 24l8 24t14
+15r22 S{5|30R9} 4|4b22 16r21 17r20 19r16
+15r50 D{11R9} 4|4b38 9m13 9r23 10m13 10r20 15m7
+16V13*Nom{string} 16>18 16>46 4|26b13 34l8 34t11
+16r18 S{5|30R9} 4|26b18 30r34
+16r46 P{7R9} 4|26b34 33r23 33r50
+X 4 diphones.adb
+5i7 Precedent{3|6I12} 8r13 10r32 12m10
+6U17 Ajouter 6b17 6>26 13l11 13t18 18s13 20s13 23s7
+6i26 Courant{3|6I12} 8r31 10r43 12r23
+16i11 I{integer} 17r27 18r22 19r23
+27V16 Symbole{string} 27b16 27>25 31l11 31t18 33s14 33s41
+27i25 I{3|6I12} 29r13 30r41
+X 5 phonemiseur.ads
+6K9*Phonemiseur 3|2w6 6r39 13r33 15r26 16r22 4|2w6 2r23 30r17 5|47e16
+8I9*Phoneme<short_short_integer>
+9n39*Pause{9E9} 4|17r36
+11N4*Max_Sons 3|6r51 13r45
+24i7*P{8I9} 4|17r30 30r44
+25i7*Duree{natural} 4|19r26
+29A9*Suite_Sons(23R9)<integer>
+30R9*Liste_Sons 3|15r38 16r34 4|4r26 26r22 5|33e14
+31i7*Long{natural} 4|16r23
+32a7*Elt{29A9} 4|17r22 19r18 30r36
+42V13*Nom{string} 4|30s29
+43V13*Genre{9E9} 4|17s13
+
