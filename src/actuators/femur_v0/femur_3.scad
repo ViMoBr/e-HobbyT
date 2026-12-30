@@ -439,7 +439,7 @@ module diamond_window(yc){
 }
 module frame_blanks(){
     union(){
-        xz_extrude(rail_start_y,tensioner_top_y+eps, scaling=[0.80,0.72]) shell_U_2d();
+        xz_extrude(rail_start_y,tensioner_top_y+eps, scaling=[0.70,0.65]) shell_U_2d();
         for(z0=[-rail_outer_z,rail_clear/2])
             translate([rail_front-8,rail_start_y,z0])
                 cube([rail_width+8,tensioner_top_y+eps-rail_start_y,rail_t]);
@@ -470,8 +470,11 @@ module frame(){
         // tensionneurs. Les coordonnées X/Z suivent leurs réglages.
         xz_extrude(tensioner_top_y-eps,plate_top+eps){
             translate(hip_pass_pos)circle(d=hip_pass_d,$fn=96);
-            for(p=[upper_ext_pos,upper_flex_pos])
+            for(p=[upper_ext_pos,upper_flex_pos]) {
                 translate([p[0],p[2]])circle(d=tensioner_hole_d,$fn=64);
+                translate([p[0]-15,p[2]])circle(d=tensioner_hole_d,$fn=64);
+                translate([p[0]+15,p[2]])circle(d=tensioner_hole_d,$fn=64);
+            }
         };
         xz_extrude(tensioner_top_y-eps,plate_top+eps){
           translate( [0, 50] ) circle(d=tensioner_hole_d,$fn=64);
