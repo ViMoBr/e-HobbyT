@@ -28,15 +28,21 @@ K = [
 LARGEURS = (5, 5, 4, 4, 4, 4, 4, 3, 3, 3)
 
 
-def paquet(energie, periode=0, k=(0,)*10):
+def paquet(energie, periode=0, k=(0,)*10, duree=None):
     """Energie, periode REELLE en echantillons, 2 coefficients Q15 et 8 Q7.
-    E=254 purge, E=255 fin. Appelable directement par un phonetiseur."""
+    E=254 purge, E=255 fin. Appelable directement par un phonetiseur.
+    duree : 1 a 255 echantillons de 125 us, seulement apres PURGE_DUREES."""
     charge = struct.pack('<BBhh8b', energie, periode, *k)
+    if duree is not None:
+        if not 1 <= duree <= 255 or energie >= 254:
+            raise ValueError("duree de trame : 1 a 255 echantillons, hors commandes")
+        charge += bytes([duree])
     brut = charge + bytes([-sum(charge) % 256])
     return b'\xff' + brut.replace(b'\xfe',b'\xfe\x00').replace(b'\xff',b'\xfe\x01')
 
 
 PURGE, FIN = paquet(254), paquet(255)
+PURGE_DUREES = paquet(254, 1)  # purge, puis trames portant leur duree
 
 
 def lire_bits(octets):
@@ -119,13 +125,16 @@ def envoyer(fd, bloc, attendu):
     if not select.select([fd], [], [], max(0, limite-time.monotonic()))[0]:
         raise TimeoutError("pas d'accuse de reception")
     rep = os.read(fd,1)
+    if rep == b'R' and attendu == b'E':
+        raise ValueError("micrologiciel sans duree de trame : recharger voix.hex")
     if rep == b'?':
         raise ValueError("sous-alimentation de la file pendant la parole")
     if rep != attendu:
         raise ValueError(f"reponse {rep!r}, attendu {attendu!r}")
 
 
-def jouer(port, blocs, delai):
+def jouer(port, blocs, delai, durees=False):
+    """durees=True : chaque trame audio de blocs doit porter sa duree."""
     fd = os.open(port, os.O_RDWR | os.O_NOCTTY | os.O_NONBLOCK)
     try:
         cfg = termios.tcgetattr(fd)
@@ -136,7 +145,10 @@ def jouer(port, blocs, delai):
         termios.tcsetattr(fd,termios.TCSANOW,cfg)
         time.sleep(delai)  # DTR peut redemarrer l'Uno
         termios.tcflush(fd,termios.TCIOFLUSH)
-        envoyer(fd, PURGE, b'R')
+        if durees:
+            envoyer(fd, PURGE_DUREES, b'E')
+        else:
+            envoyer(fd, PURGE, b'R')
         for bloc in blocs:
             envoyer(fd, bloc, b'.' if bloc == FIN else b'+')
     finally:

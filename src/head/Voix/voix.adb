@@ -63,6 +63,7 @@ package body Voix is
       Energie, Periode : Octet;  --  periode effective, zero pour le bruit
       K1, K2           : Mot;    --  Q15
       K3, K4, K5, K6, K7, K8, K9, K10 : Court;  --  Q7
+      Duree            : Octet;  --  echantillons de 125 us, jamais zero
    end record;
 
    --  Un seul producteur (UART), un seul lecteur (interruption).
@@ -88,7 +89,12 @@ package body Voix is
      (0,42,-44,50,-78,18,37,20,2,-31,-59,2,95,90,5,15,38,-4,-91,-91,
       -42,-35,-36,-4,37,43,34,33,15,-1,-8,-18,-19,-17,-9,-10,-6,0,3,2,1);
 
-   type Paquet is array (Octet range 0 .. 14) of Octet;
+   --  Format d'origine : 14 octets utiles et la somme. Format a durees :
+   --  un octet de duree de plus avant la somme. Les commandes 254 et 255
+   --  restent courtes dans les deux cas. La purge choisit le format.
+   type Paquet is array (Octet range 0 .. 15) of Octet;
+   Duree_Usuelle : constant Octet := 200;  --  25 ms
+   Etendu : Boolean;  --  programme principal seulement
    procedure Repos is
    begin
       X0 := 0; X1 := 0; X2 := 0; X3 := 0; X4 := 0;
@@ -189,7 +195,7 @@ package body Voix is
             Termine := 1;
             return;
          end if;
-         Reste := 200;
+         Reste := T.Duree;
          En_Cours := True;
       end if;
       Suivant := Filtrer;
@@ -204,7 +210,7 @@ package body Voix is
 
 
    procedure Publier (P : Paquet) is
-      I, Apres : Octet;
+      I, Apres, Duree : Octet;
       function Signe (V : Octet) return Court is
       begin
          if V < 128 then return Court (V); end if;
@@ -218,8 +224,13 @@ package body Voix is
       if P (0) = 254 then
          Purge := 1;
          while Purge /= 0 loop null; end loop;
-         Emettre ('R');
+         Etendu := P (1) = 1;
+         if Etendu then Emettre ('E'); else Emettre ('R'); end if;
          return;
+      end if;
+      Duree := Duree_Usuelle;
+      if Etendu and then P (0) /= 255 and then P (14) /= 0 then
+         Duree := P (14);
       end if;
       I := Entree;
       Apres := (I + 1) mod 8;
@@ -228,7 +239,7 @@ package body Voix is
       File (I) := (P (0), P (1), Lire_Mot (P (2), P (3)),
                    Lire_Mot (P (4), P (5)), Signe (P (6)), Signe (P (7)),
                    Signe (P (8)), Signe (P (9)), Signe (P (10)),
-                   Signe (P (11)), Signe (P (12)), Signe (P (13)));
+                   Signe (P (11)), Signe (P (12)), Signe (P (13)), Duree);
       Entree := Apres;
       if P (0) = 255 then
          while Termine = 0 loop null; end loop;
@@ -248,6 +259,7 @@ package body Voix is
       SREG := 0;
       Entree := 0; Sortie := 0; Purge := 0; Termine := 0; Manque := 0;
       Repos;
+      Etendu := False;
       Actif := False; Protege := False; Position := 0; Somme := 0;
 
       --  16 MHz / (16 * 26) = 38461.54 bauds, 8N1. UART en scrutation.
@@ -285,7 +297,9 @@ package body Voix is
                if Actif and not Protege then
                   P (Position) := C;
                   Somme := Octet ((Mot (Somme) + Mot (C)) mod 256);
-                  if Position = P'Last then
+                  if Position = P'Last or else
+                    (Position = 14 and then (not Etendu or else P (0) >= 254))
+                  then
                      Actif := False;
                      if Somme /= 0 then Emettre ('!');
                      else Publier (P); end if;

@@ -119,8 +119,41 @@ def lpc(fen):
     return k
 
 
+def grille(prises,chemin_mot,mot):
+    """Durees de trames calees sur les sons, en echantillons.
+    5 ms du relachement de p t k au son suivant, 10 ms pres des frontieres,
+    25 ms au plus ailleurs. La somme redonne la duree exacte du mot."""
+    zones = []                  # [son, debut, fin], demi-sons reunis
+    bruits = []                 # relachements, sur la meme echelle
+    t = 0
+    for (g,d),(nom,a,b,c) in zip(paires(mot),chemin_mot):
+        burst = prises[nom][2]
+        if burst and a<=burst<b: bruits.append(t+burst-a)
+        for son,n in ((g,b-a),(d,c-b)):
+            if zones and zones[-1][0]==son and son!='_': zones[-1][2] += n
+            else: zones.append([son,t,t+n])
+            t += n
+    morceaux = []               # (longueur, duree maximale)
+    for son,a,b in zones:
+        e = next((x for x in bruits if a<x<b),None)
+        if son in 'ptk' and e:
+            morceaux += [(e-a,200),(b-e,40)]
+        elif son in V and b-a>=640:
+            morceaux += [(240,80),(b-a-480,200),(240,80)]
+        elif son in V:
+            morceaux.append((b-a,80))
+        else:
+            morceaux.append((b-a,200))
+    durees = []
+    for n,maxi in morceaux:
+        m = max(1,math.ceil(n/maxi))
+        durees += [n*(i+1)//m-n*i//m for i in range(m)]
+    return durees
+
+
 def trames(prises,chemin_mot,mot,pas,f0):
-    """Centres sur une grille unique. N'arrondir ni chaque demi-son ni chaque diphone."""
+    """Centres sur une grille unique. N'arrondir ni chaque demi-son ni chaque diphone.
+    pas : duree commune, ou liste des durees de chaque trame."""
     p = round(FS/f0)
     segments = []
     duree = 0
@@ -128,7 +161,11 @@ def trames(prises,chemin_mot,mot,pas,f0):
         segments.append((duree,duree+c-a,nom,a,b,g,d))
         duree += c-a
     blocs = []
-    for t in range(pas//2,duree,pas):
+    if isinstance(pas,int):
+        centres = range(pas//2,duree,pas)
+    else:
+        centres = [sum(pas[:i])+n//2 for i,n in enumerate(pas)]
+    for t in centres:
         debut,_,nom,a,b,g,d = next(s for s in segments if s[0]<=t<s[1])
         x,_,burst = prises[nom]
         j = a+t-debut
@@ -166,8 +203,8 @@ def rendu(blocs,pas):
     """Même arithmétique que le filtre AVR. L'état survit à tous les raccords."""
     phase, bruit, x = 0,1,[0]*10
     out = []
-    for gain,p,k in blocs:
-        for _ in range(pas):
+    for i_trame,(gain,p,k) in enumerate(blocs):
+        for _ in range(pas if isinstance(pas,int) else pas[i_trame]):
             if p:
                 phase = (phase+1) if phase+1<p else 0
                 u = CHIRP[phase]*gain >> 8 if phase<len(CHIRP) else 0
@@ -184,7 +221,7 @@ def rendu(blocs,pas):
     return out
 
 
-def produire(mot,prises,index,f0,port=None):
+def produire(mot,prises,index,f0,port=None,durees=False):
     if not mot or any(x not in V+C for x in mot):
         raise ValueError("alphabet de l'essai : a i u p t k m s")
     chemin_mot = chemin(mot,index)
@@ -203,8 +240,22 @@ def produire(mot,prises,index,f0,port=None):
             f.writeframes(pcm)
         if not any(t[0] for t in blocs):
             print("Attention, niveau nul. Vérifier la prise et les repères.")
-        if port and ms==25:
+        if port and ms==25 and not durees:
             parler.jouer(port,[parler.paquet(*t) for t in blocs]+[parler.FIN],2.5)
+    if durees:
+        pas = grille(prises,chemin_mot,mot)
+        blocs = trames(prises,chemin_mot,mot,pas,f0)
+        prefix = Path('sorties')/f'{mot}_var'
+        with prefix.with_suffix('.tsv').open('w') as f:
+            w = csv.writer(f,delimiter='\t')
+            w.writerow(['ms','duree_ech','energie','periode']+['K'+str(j) for j in range(1,11)])
+            for j,(e,p,k) in enumerate(blocs): w.writerow([sum(pas[:j])/8,pas[j],e,p]+k)
+        with wave.open(str(prefix.with_suffix('.wav')),'wb') as f:
+            f.setparams((1,1,FS,0,'NONE','NONE'))
+            f.writeframes(bytes(rendu(blocs,pas)))
+        if port:
+            parler.jouer(port,[parler.paquet(*t,duree=n) for t,n in zip(blocs,pas)]
+                         +[parler.FIN],2.5,durees=True)
 
 
 def main():
@@ -212,13 +263,15 @@ def main():
     arg.add_argument('mots',nargs='*',help='formes phonétiques, par exemple api tapi')
     arg.add_argument('--f0',type=float,default=125.)
     arg.add_argument('--port',help='envoi facultatif du mode 25 ms vers le Nano')
+    arg.add_argument('--durees',action='store_true',
+                     help='trames de duree variable, voix.hex a jour necessaire avec --port')
     opt = arg.parse_args()
     if not 75<=opt.f0<=280: arg.error("75 à 280 Hz pour cet essai")
     if opt.port and len(opt.mots)!=1: arg.error("une seule forme pour --port")
     Path('sorties').mkdir(exist_ok=True)
     prises,index = inventaire()
     print(len(prises),'prises annotées sur 20,',len(index),'diphones sur 41.')
-    for mot in opt.mots: produire(mot,prises,index,opt.f0,opt.port)
+    for mot in opt.mots: produire(mot,prises,index,opt.f0,opt.port,opt.durees)
 
 
 if __name__=='__main__':
